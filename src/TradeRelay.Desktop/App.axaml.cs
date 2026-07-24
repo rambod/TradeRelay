@@ -14,6 +14,8 @@ public sealed partial class App(IServiceProvider services) : Application
     private readonly IServiceProvider _services =
         services ?? throw new ArgumentNullException(nameof(services));
 
+    internal Action? StartServices { get; set; }
+
     /// <inheritdoc />
     public override void Initialize()
     {
@@ -26,6 +28,7 @@ public sealed partial class App(IServiceProvider services) : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = _services.GetRequiredService<MainWindow>();
+            desktop.MainWindow.Opened += (_, _) => StartServices?.Invoke();
         }
 
         base.OnFrameworkInitializationCompleted();

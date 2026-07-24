@@ -26,7 +26,11 @@ internal sealed class LocalMcpTokenService(IProtectedSecretStore protectedStore,
         try
         {
             string? stored = await protectedStore.LoadAsync("mcp:bearer-token", cancellationToken).ConfigureAwait(false);
-            if (stored is { Length: TokenCharacterLength } && IsHex(stored)) Interlocked.Exchange(ref _currentToken, stored);
+            if (stored is { Length: TokenCharacterLength } && IsHex(stored))
+            {
+                Interlocked.Exchange(ref _currentToken, stored);
+                try { TokenRotated?.Invoke(this, EventArgs.Empty); } catch { }
+            }
             else await protectedStore.SaveAsync("mcp:bearer-token", CurrentToken, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

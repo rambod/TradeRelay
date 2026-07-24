@@ -22,15 +22,23 @@ internal static class Program
     public static void Main(string[] args)
     {
         using IHost host = CreateHost(args);
-        host.Start();
+        Task? servicesStart = null;
+        App app = host.Services.GetRequiredService<App>();
+        app.StartServices = () =>
+        {
+            servicesStart ??= Task.Run(() => host.StartAsync());
+        };
 
         try
         {
-            BuildAvaloniaApp(host.Services).StartWithClassicDesktopLifetime(args);
+            BuildAvaloniaApp(app).StartWithClassicDesktopLifetime(args);
         }
         finally
         {
-            host.StopAsync().GetAwaiter().GetResult();
+            if (servicesStart is { IsCompletedSuccessfully: true })
+            {
+                host.StopAsync().GetAwaiter().GetResult();
+            }
         }
     }
 
@@ -59,6 +67,7 @@ internal static class Program
             OperatingSystem.IsWindows() ? new WindowsProtectedCredentialStore(services.GetRequiredService<WindowsProtectedSecretStore>()) :
             new LinuxSecretServiceCredentialStore(services.GetRequiredService<LinuxSecretServiceSecretStore>()));
         builder.Services.AddSingleton<CredentialStoreCoordinator>();
+        builder.Services.AddSingleton<AgentClientReadinessService>();
         builder.Services.AddSingleton<OAuthPairingService>();
         builder.Services.AddHostedService(services => services.GetRequiredService<OAuthPairingService>());
         builder.Services.AddSingleton<IExchangeProviderFactory, BybitExchangeProviderFactory>();
@@ -119,8 +128,8 @@ internal static class Program
         return builder.Build();
     }
 
-    private static AppBuilder BuildAvaloniaApp(IServiceProvider services) =>
-        AppBuilder.Configure(() => services.GetRequiredService<App>())
+    private static AppBuilder BuildAvaloniaApp(App app) =>
+        AppBuilder.Configure(() => app)
             .UsePlatformDetect()
             .LogToTrace();
 }

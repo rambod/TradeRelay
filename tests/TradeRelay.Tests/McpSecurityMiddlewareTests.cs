@@ -10,6 +10,8 @@ namespace TradeRelay.Tests;
 
 public sealed class McpSecurityMiddlewareTests
 {
+    private const string Resource = "http://127.0.0.1/mcp";
+
     [Theory]
     [InlineData("10.10.0.4")]
     [InlineData("203.0.113.20")]
@@ -25,7 +27,8 @@ public sealed class McpSecurityMiddlewareTests
                 return Task.CompletedTask;
             },
             tokenService,
-            CreateOAuth());
+            CreateOAuth(),
+            new AgentClientReadinessService(TimeProvider.System));
         DefaultHttpContext context = CreateContext(IPAddress.Parse(address), tokenService.CurrentToken);
 
         // Act
@@ -41,7 +44,7 @@ public sealed class McpSecurityMiddlewareTests
     {
         // Arrange
         var tokenService = new LocalMcpTokenService();
-        var middleware = new McpSecurityMiddleware(_ => Task.CompletedTask, tokenService, CreateOAuth());
+        var middleware = new McpSecurityMiddleware(_ => Task.CompletedTask, tokenService, CreateOAuth(), new AgentClientReadinessService(TimeProvider.System));
         DefaultHttpContext context = CreateContext(null, tokenService.CurrentToken);
 
         // Act
@@ -69,7 +72,8 @@ public sealed class McpSecurityMiddlewareTests
                 return Task.CompletedTask;
             },
             tokenService,
-            CreateOAuth());
+            CreateOAuth(),
+            new AgentClientReadinessService(TimeProvider.System));
         DefaultHttpContext context = CreateContext(IPAddress.Loopback, authorization, rawAuthorization: true);
 
         // Act
@@ -96,7 +100,8 @@ public sealed class McpSecurityMiddlewareTests
                 return Task.CompletedTask;
             },
             tokenService,
-            CreateOAuth());
+            CreateOAuth(),
+            new AgentClientReadinessService(TimeProvider.System));
         DefaultHttpContext context = CreateContext(IPAddress.Loopback, tokenService.CurrentToken);
 
         // Act
@@ -113,8 +118,13 @@ public sealed class McpSecurityMiddlewareTests
         var tokenService = new LocalMcpTokenService();
         OAuthPairingService oauth = CreateOAuth();
         string accessToken = await AuthorizeReadAndPlanAsync(oauth);
+        Assert.True(oauth.ValidateAccessToken(
+            accessToken,
+            TradeRelay.Core.Models.TradeRelayScopes.Read,
+            Resource,
+            out _));
         bool nextCalled = false;
-        var middleware = new McpSecurityMiddleware(_ => { nextCalled = true; return Task.CompletedTask; }, tokenService, oauth);
+        var middleware = new McpSecurityMiddleware(_ => { nextCalled = true; return Task.CompletedTask; }, tokenService, oauth, new AgentClientReadinessService(TimeProvider.System));
         DefaultHttpContext context = CreateContext(IPAddress.Loopback, accessToken);
         context.Request.ContentType = "application/json";
         context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("[{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"name\":\"get_system_status\"}},{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"name\":\"cancel_all_orders\"}}]"));
@@ -126,6 +136,62 @@ public sealed class McpSecurityMiddlewareTests
         Assert.Contains("traderelay.trade", context.Response.Headers.WWWAuthenticate.ToString(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task InvokeAsync_LegacyBearerCannotAuthorizeTradingTools()
+    {
+        var tokenService = new LocalMcpTokenService();
+        bool nextCalled = false;
+        var middleware = new McpSecurityMiddleware(
+            _ =>
+            {
+                nextCalled = true;
+                return Task.CompletedTask;
+            },
+            tokenService,
+            CreateOAuth(),
+            new AgentClientReadinessService(TimeProvider.System));
+        DefaultHttpContext context = CreateContext(
+            IPAddress.Loopback,
+            tokenService.CurrentToken);
+        context.Request.ContentType = "application/json";
+        context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            "{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"name\":\"execute_prepared_order\"}}"));
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+        Assert.False(nextCalled);
+        Assert.Contains(
+            TradeRelay.Core.Models.TradeRelayScopes.Trade,
+            context.Response.Headers.WWWAuthenticate.ToString(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_RejectsNonLoopbackOrigin()
+    {
+        var tokenService = new LocalMcpTokenService();
+        bool nextCalled = false;
+        var middleware = new McpSecurityMiddleware(
+            _ =>
+            {
+                nextCalled = true;
+                return Task.CompletedTask;
+            },
+            tokenService,
+            CreateOAuth(),
+            new AgentClientReadinessService(TimeProvider.System));
+        DefaultHttpContext context = CreateContext(
+            IPAddress.Loopback,
+            tokenService.CurrentToken);
+        context.Request.Headers.Origin = "https://example.com";
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
+        Assert.False(nextCalled);
+    }
+
     private static DefaultHttpContext CreateContext(
         IPAddress? remoteAddress,
         string? authorization,
@@ -135,6 +201,8 @@ public sealed class McpSecurityMiddlewareTests
         context.Connection.RemoteIpAddress = remoteAddress;
         context.Response.Body = new MemoryStream();
         context.Request.Path = "/mcp";
+        context.Request.Scheme = "http";
+        context.Request.Host = new HostString("127.0.0.1");
 
         if (authorization is not null)
         {
@@ -146,7 +214,15 @@ public sealed class McpSecurityMiddlewareTests
         return context;
     }
 
-    private static OAuthPairingService CreateOAuth() => new(new ApplicationDataPaths(Path.Combine(Path.GetTempPath(), "TradeRelay.Tests", Guid.NewGuid().ToString("N"))), new MemoryProtectedStore(), TimeProvider.System);
+    private static OAuthPairingService CreateOAuth()
+    {
+        var time = TimeProvider.System;
+        return new OAuthPairingService(
+            new ApplicationDataPaths(Path.Combine(Path.GetTempPath(), "TradeRelay.Tests", Guid.NewGuid().ToString("N"))),
+            new MemoryProtectedStore(),
+            time,
+            new AgentClientReadinessService(time));
+    }
 
     private static async Task<string> AuthorizeReadAndPlanAsync(OAuthPairingService oauth)
     {
@@ -154,10 +230,10 @@ public sealed class McpSecurityMiddlewareTests
         string verifier = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         string challenge = Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         var client = oauth.RegisterClient("Batch test", [redirectUri]);
-        var pairing = oauth.BeginAuthorization(client.ClientId, redirectUri, "state", challenge, "S256", TradeRelay.Core.Models.TradeRelayScopes.Default);
+        var pairing = oauth.BeginAuthorization(client.ClientId, redirectUri, "state", challenge, "S256", TradeRelay.Core.Models.TradeRelayScopes.Default, Resource);
         Assert.True(oauth.Approve(pairing.PairingId, false));
         string code = Uri.UnescapeDataString(oauth.GetAuthorizationRedirect(pairing.PairingId)!.Split("code=", 2)[1].Split('&')[0]);
-        OAuthTokenResult result = await oauth.ExchangeCodeAsync(code, client.ClientId, redirectUri, verifier, default);
+        OAuthTokenResult result = await oauth.ExchangeCodeAsync(code, client.ClientId, redirectUri, verifier, Resource, default);
         return Assert.IsType<string>(result.AccessToken);
     }
 

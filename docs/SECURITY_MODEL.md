@@ -13,9 +13,11 @@ TradeRelay is a local control plane for exchange access. It reduces accidental o
 
 ## MCP authentication and client scopes
 
-The preferred authentication flow uses loopback OAuth discovery, dynamic registration, Authorization Code with PKCE-S256, exact redirect and state binding, short-lived access tokens, rotating protected refresh-token hashes, and revocation. Pairing requests expire after five minutes, codes after 60 seconds, access tokens after 15 minutes, and refresh credentials after 30 inactive days.
+The preferred authentication flow uses loopback OAuth discovery, dynamic registration, Authorization Code with PKCE-S256, exact redirect, state, and protected-resource binding, short-lived access tokens, rotating protected refresh-token hashes, revocation, loopback Origin checks, and no-store/CSP-hardened authorization pages. Pairing requests expire after five minutes, codes after 60 seconds, access tokens after 15 minutes, and refresh credentials after 30 inactive days.
 
-Scopes are enforced at the MCP boundary: `traderelay.read` for inspection, `traderelay.plan` for risk and preparation, and `traderelay.trade` for writes. New pairings default to Read & Plan. Trade requires explicit desktop approval and cannot bypass environment gating, trading enablement, plan/action approval, write leases, mandatory audit, or reconciliation. The in-memory legacy bearer token remains available only as Advanced compatibility.
+Scopes are enforced at the MCP boundary: `traderelay.read` for inspection, `traderelay.plan` for risk and preparation, and `traderelay.trade` for writes. New pairings default to Read & Plan. Trade requires explicit desktop approval and cannot bypass environment gating, trading enablement, plan/action approval, write leases, mandatory audit, or reconciliation. The in-memory legacy bearer token remains available only under Advanced and is limited to Read & Plan; it can never authorize a write tool.
+
+The desktop reports a client as Ready only after an OAuth-authenticated connection successfully initializes MCP, discovers tools, and invokes `get_system_status`. MCP restart or stop invalidates protocol readiness until the client reconnects and verifies again.
 
 Client installers preview exact commands and targets, pass no secrets in arguments, reject conflicting `traderelay` entries, and uninstall only files marked as TradeRelay-owned.
 

@@ -7,14 +7,16 @@ TradeRelay is reachable only from the local machine. Claude web custom connector
 1. Start TradeRelay and its MCP server.
 2. Open **Connections → Agent clients** and select **Claude Code**.
 3. Review the exact user-scoped HTTP MCP command and `~/.claude/skills/traderelay-operator` target.
-4. Confirm and select **Install**.
-5. Start Claude Code and approve its OAuth pairing in TradeRelay. New clients receive Read & Plan; Trade requires explicit re-pairing.
+4. Confirm and select **Install / Repair**. TradeRelay uses the user-scoped HTTP MCP command and installs the canonical skill into its owned directory.
+5. Start Claude Code, run `/mcp`, choose `traderelay`, and authenticate.
+6. Approve the five-minute OAuth request in TradeRelay. New clients receive Read & Plan; Trade requires explicit desktop approval.
+7. Claude Code is shown as **Ready** only after it initializes MCP, discovers tools, and successfully invokes `get_system_status`.
 
 TradeRelay uses argument arrays, never places credentials or tokens in process arguments, and refuses conflicting `traderelay` entries. Uninstall removes only TradeRelay-owned files.
 
 ## Advanced legacy bearer setup
 
-For a Claude Code version without OAuth pairing, set the token in its environment and preserve the reference with single quotes:
+For a Claude Code version without OAuth pairing, set the token in its environment and preserve the reference with single quotes. Legacy bearer access is Read & Plan only:
 
 ```bash
 export TRADERELAY_MCP_TOKEN='paste-the-current-token'

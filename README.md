@@ -11,18 +11,18 @@ TradeRelay is a local desktop control plane for exchange accounts and MCP-capabl
 
 ## Download
 
-Version **1.4.1** ships as portable, self-contained applications. No .NET installation is required.
+Version **1.5.0** ships as portable, self-contained applications. No .NET installation is required.
 
-Current version: `1.4.1`
+Current version: `1.5.0`
 
 | Platform | Architecture | Download |
 | --- | --- | --- |
-| macOS 14+ | Apple Silicon | [TradeRelay-1.4.1-osx-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.4.1-osx-arm64.zip) |
-| macOS 14+ | Intel | [TradeRelay-1.4.1-osx-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.4.1-osx-x64.zip) |
-| Windows 11 | x64 | [TradeRelay-1.4.1-win-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.4.1-win-x64.zip) |
-| Windows 11 | ARM64 | [TradeRelay-1.4.1-win-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.4.1-win-arm64.zip) |
-| Ubuntu 24.04 | x64 | [TradeRelay-1.4.1-linux-x64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.4.1-linux-x64.tar.gz) |
-| Ubuntu 24.04 | ARM64 | [TradeRelay-1.4.1-linux-arm64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.4.1-linux-arm64.tar.gz) |
+| macOS 14+ | Apple Silicon | [TradeRelay-1.5.0-osx-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-osx-arm64.zip) |
+| macOS 14+ | Intel | [TradeRelay-1.5.0-osx-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-osx-x64.zip) |
+| Windows 11 | x64 | [TradeRelay-1.5.0-win-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-win-x64.zip) |
+| Windows 11 | ARM64 | [TradeRelay-1.5.0-win-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-win-arm64.zip) |
+| Ubuntu 24.04 | x64 | [TradeRelay-1.5.0-linux-x64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-linux-x64.tar.gz) |
+| Ubuntu 24.04 | ARM64 | [TradeRelay-1.5.0-linux-arm64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-linux-arm64.tar.gz) |
 
 [Download checksums](https://github.com/rambod/TradeRelay/releases/latest/download/SHA256SUMS) · [View the latest release](https://github.com/rambod/TradeRelay/releases/latest)
 
@@ -34,7 +34,7 @@ Release metadata states whether each package is signed. Unsigned packages are su
 2. Open **Connections** and connect an exchange account. Session-only credential storage is the default.
 3. Review **Risk** settings before preparing an order.
 4. Start the local MCP server from **Overview**.
-5. Under **Connections → Agent clients**, install and pair Codex, Claude Code, or Gemini CLI.
+5. Under **Connections → Agent clients**, install Codex or Claude Code, authenticate, approve Read & Plan, and verify the client reaches **Ready**.
 6. Inspect account state and prepare plans before deliberately enabling Demo or Live Bybit trading.
 
 Start with Bybit Demo when learning the workflow. Never use an API key with withdrawal permission.
@@ -46,7 +46,7 @@ Start with Bybit Demo when learning the workflow. Never use an API key with with
 - Immutable, expiring prepared orders with instrument-aware normalization and account-risk checks.
 - Desktop-only approval and session-only trading enablement.
 - Loopback MCP over authenticated Streamable HTTP.
-- OAuth pairing and direct per-user installation for Codex, Claude Code, and Gemini CLI.
+- OAuth pairing and direct per-user installation for Codex and Claude Code, with experimental Gemini CLI support.
 - Append-only activity auditing, safe logs, reconciliation, and secret-free diagnostics.
 
 TradeRelay is not a hosted trading service, strategy, signal provider, autonomous trader, or financial adviser. It does not blindly retry ambiguous submissions or automatically cancel orders when the application closes.
@@ -76,14 +76,14 @@ Read the full [security model](docs/SECURITY_MODEL.md) before enabling Live trad
 
 ## Agent setup
 
-TradeRelay detects supported local clients and previews every command and target before installation. New OAuth pairings receive `traderelay.read` and `traderelay.plan`; the `traderelay.trade` scope requires explicit re-pairing and still cannot bypass desktop safety controls.
+TradeRelay detects supported local clients and previews every command and target before installation. **Ready** means the client authenticated, initialized MCP, discovered tools, and successfully called `get_system_status`; merely writing configuration is not reported as success. New OAuth pairings receive `traderelay.read` and `traderelay.plan`; `traderelay.trade` requires explicit desktop approval and still cannot bypass safety controls.
 
 - [Codex setup](docs/CODEX_SETUP.md)
 - [Claude Code setup](docs/CLAUDE_CODE_SETUP.md)
-- [Gemini CLI setup](docs/GEMINI_CLI_SETUP.md)
+- [Gemini CLI setup — experimental](docs/GEMINI_CLI_SETUP.md)
 - [TradeRelay operator skill](integrations/skills/traderelay-operator/SKILL.md)
 
-Legacy bearer authentication remains available under **Connections → Advanced compatibility**. The default endpoint is `http://127.0.0.1:5050/mcp`.
+Legacy bearer authentication remains available under **Connections → Advanced** for Read & Plan compatibility only. It cannot authorize trading tools. The default endpoint is `http://127.0.0.1:5050/mcp`.
 
 ## Local data
 

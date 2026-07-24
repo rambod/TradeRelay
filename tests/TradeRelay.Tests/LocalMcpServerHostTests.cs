@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using ModelContextProtocol.Client;
@@ -163,7 +164,7 @@ public sealed class LocalMcpServerHostTests
         await using TestServerContext context = TestServerContext.Create(providerFactory: new SuccessfulTestProviderFactory(readOnly: false));
         Assert.True((await context.ConnectionManager.SaveAsync(TradingEnvironment.Demo, "write-key", "write-secret", false, default)).Success);
         await context.Host.StartServerAsync();
-        await using McpClient client = await CreateClientAsync(context.Host.Snapshot.Url, context.TokenService.CurrentToken);
+        await using McpClient client = await CreateOAuthClientAsync(context, grantTrade: true);
         IList<McpClientTool> tools = await client.ListToolsAsync();
 
         McpClientTool prepare = Assert.Single(tools, item => item.Name == "prepare_order");
@@ -202,7 +203,7 @@ public sealed class LocalMcpServerHostTests
         await using TestServerContext context = TestServerContext.Create(providerFactory: new SuccessfulTestProviderFactory(readOnly: false, trading: trading, orders: [order]));
         Assert.True((await context.ConnectionManager.SaveAsync(TradingEnvironment.Live, "live-key", "live-secret", false, default)).Success);
         await context.Host.StartServerAsync();
-        await using McpClient client = await CreateClientAsync(context.Host.Snapshot.Url, context.TokenService.CurrentToken);
+        await using McpClient client = await CreateOAuthClientAsync(context, grantTrade: true);
         IList<McpClientTool> tools = await client.ListToolsAsync();
 
         McpClientTool prepare = Assert.Single(tools, item => item.Name == "prepare_order");
@@ -315,5 +316,51 @@ public sealed class LocalMcpServerHostTests
         });
 
         return await McpClient.CreateAsync(transport);
+    }
+
+    private static async Task<McpClient> CreateOAuthClientAsync(
+        TestServerContext context,
+        bool grantTrade)
+    {
+        const string redirectUri = "http://127.0.0.1:49201/callback";
+        string verifier = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        string challenge = Convert.ToBase64String(
+                SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        OAuthClientSnapshot registered = context.OAuth.RegisterClient(
+            "TradeRelay integration test",
+            [redirectUri]);
+        string[] scopes = grantTrade
+            ? [TradeRelayScopes.Read, TradeRelayScopes.Plan, TradeRelayScopes.Trade]
+            : TradeRelayScopes.Default.ToArray();
+        OAuthPairingSnapshot pairing = context.OAuth.BeginAuthorization(
+            registered.ClientId,
+            redirectUri,
+            Guid.NewGuid().ToString("N"),
+            challenge,
+            "S256",
+            scopes,
+            context.Host.Snapshot.Url);
+        Assert.True(context.OAuth.Approve(pairing.PairingId, grantTrade));
+        string redirect = Assert.IsType<string>(
+            context.OAuth.GetAuthorizationRedirect(pairing.PairingId));
+        string code = Uri.UnescapeDataString(
+            redirect.Split("code=", 2)[1].Split('&')[0]);
+        OAuthTokenResult token = await context.OAuth.ExchangeCodeAsync(
+            code,
+            registered.ClientId,
+            redirectUri,
+            verifier,
+            context.Host.Snapshot.Url,
+            default);
+        Assert.True(token.Success);
+        return await CreateClientAsync(
+            context.Host.Snapshot.Url,
+            Assert.IsType<string>(token.AccessToken));
     }
 }

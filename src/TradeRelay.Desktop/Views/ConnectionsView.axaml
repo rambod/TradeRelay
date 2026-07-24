@@ -1,0 +1,113 @@
+<UserControl
+    x:Class="TradeRelay.Desktop.Views.ConnectionsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:viewModels="using:TradeRelay.Desktop.ViewModels"
+    xmlns:localViews="using:TradeRelay.Desktop.Views"
+    x:DataType="viewModels:MainWindowViewModel">
+  <Grid RowDefinitions="Auto,*" Margin="28,24,28,32">
+    <StackPanel Spacing="5" Margin="0,0,0,18">
+      <TextBlock Classes="sectionTitle" Text="Connections" />
+      <TextBlock Classes="muted"
+                 Text="Manage exchange accounts and connect agent clients without exposing credentials or tokens."
+                 TextWrapping="Wrap" />
+    </StackPanel>
+
+    <TabControl Grid.Row="1">
+      <TabItem Header="Exchange accounts">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,18,0,0" Spacing="16">
+            <Border Classes="panel" Padding="20">
+              <Grid ColumnDefinitions="2*,3*" ColumnSpacing="22">
+                <StackPanel Spacing="10">
+                  <TextBlock FontSize="16" FontWeight="SemiBold" Text="Bybit" />
+                  <TextBlock Classes="muted"
+                             Text="Demo and Live account access. Bybit is the only write-capable provider."
+                             TextWrapping="Wrap" />
+                  <TextBlock Classes="fieldLabel" Text="Environment" />
+                  <ComboBox ItemsSource="{Binding Environments}"
+                            SelectedItem="{Binding SelectedEnvironment, Mode=TwoWay}" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="muted" Text="Saved key" />
+                    <TextBlock Grid.Column="1" Text="{Binding SavedKeyPreview}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="muted" Text="Storage" />
+                    <TextBlock Grid.Column="1" Text="{Binding CredentialStorageStatus}" />
+                  </Grid>
+                  <TextBlock Classes="muted" Text="{Binding PermissionSummary}" TextWrapping="Wrap" />
+                  <TextBlock Classes="warningText" Text="{Binding CredentialWarnings}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="9">
+                  <TextBlock Classes="fieldLabel" Text="API key" />
+                  <TextBox AutomationProperties.Name="Bybit API key"
+                           Text="{Binding ApiKey, Mode=TwoWay}"
+                           PasswordChar="●"
+                           PlaceholderText="Enter API key" />
+                  <TextBlock Classes="fieldLabel" Text="API secret" />
+                  <TextBox AutomationProperties.Name="Bybit API secret"
+                           Text="{Binding ApiSecret, Mode=TwoWay}"
+                           PasswordChar="●"
+                           PlaceholderText="Enter API secret" />
+                  <CheckBox Content="Remember in protected device storage"
+                            IsChecked="{Binding RememberCredentials, Mode=TwoWay}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding TestConnectionCommand}" Content="Test connection" />
+                    <Button Classes="primary" Command="{Binding SaveCredentialsCommand}" Content="Save &amp; connect" />
+                    <Button Classes="danger" Command="{Binding DeleteCredentialsCommand}" Content="Delete" />
+                  </StackPanel>
+                  <TextBlock Classes="statusText"
+                             Text="{Binding CredentialActionStatus}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <localViews:ProviderConnectionsView DataContext="{Binding ProviderConnections}" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Agent clients">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <localViews:AgentClientsView Margin="0,18,0,0"
+                                       DataContext="{Binding AgentClients}" />
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Advanced">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <Border Classes="panel" Padding="20" Margin="0,18,0,0">
+            <Grid ColumnDefinitions="2*,3*" ColumnSpacing="22">
+              <StackPanel Spacing="6">
+                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Legacy bearer access" />
+                <TextBlock Classes="muted"
+                           Text="Compatibility only. This token is limited to Read &amp; Plan and can never authorize trading tools."
+                           TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="10">
+                <TextBox IsReadOnly="True"
+                         FontFamily="Menlo,Consolas,monospace"
+                         Text="{Binding DisplayedToken}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Classes="quiet"
+                          Command="{Binding ToggleTokenVisibilityCommand}"
+                          Content="{Binding TokenVisibilityAction}" />
+                  <Button Classes="quiet" Command="{Binding CopyTokenCommand}" Content="Copy token" />
+                  <Button Classes="quiet" Command="{Binding RotateTokenCommand}" Content="Rotate" />
+                </StackPanel>
+                <TextBlock Classes="muted"
+                           Text="Manual templates preserve TRADERELAY_MCP_TOKEN as an environment reference."
+                           TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Command="{Binding CopyCodexConfigCommand}" Content="Copy Codex config" />
+                  <Button Command="{Binding CopyClaudeCodeCommand}" Content="Copy Claude command" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </Grid>
+</UserControl>

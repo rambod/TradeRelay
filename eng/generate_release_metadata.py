@@ -29,7 +29,9 @@ with (release_dir / "SHA256SUMS").open("w", encoding="utf-8", newline="\n") as c
 notes = [
     f"# TradeRelay {version}",
     "",
-    "TradeRelay is a safety-first local MCP control panel for Bybit Demo and explicitly enabled Live workflows.",
+    "TradeRelay is a local, safety-first operator console for multi-exchange inspection and explicitly enabled Bybit trading workflows.",
+    "",
+    "This release stabilizes MCP OAuth pairing and verified Codex/Claude Code readiness, refreshes the Overview and Connections experience, and keeps Gemini CLI support experimental.",
     "",
     "## Package signing",
     "",
@@ -42,6 +44,6 @@ notes.extend([
     "",
     "## Safety reminder",
     "",
-    "Every launch starts with trading disabled. Use Bybit Demo first. TradeRelay rejects withdrawal-enabled keys and never blindly retries ambiguous order submissions.",
+    "Every launch starts with trading disabled. Live trading always requires an explicit desktop enablement flow. TradeRelay rejects withdrawal-enabled keys and never blindly retries ambiguous order submissions.",
 ])
 (release_dir / "RELEASE_NOTES.md").write_text("\n".join(notes) + "\n", encoding="utf-8")

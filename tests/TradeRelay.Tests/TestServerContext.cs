@@ -35,6 +35,7 @@ internal sealed class TestServerContext : IAsyncDisposable
     public SensitiveDataRedactor Redactor { get; }
     public SafeLogService SafeLog { get; }
     public OAuthPairingService OAuth { get; }
+    public AgentClientReadinessService ClientReadiness { get; }
     public ExchangeSessionCoordinator Sessions { get; }
     private string DataDirectory { get; set; } = string.Empty;
 
@@ -89,7 +90,8 @@ internal sealed class TestServerContext : IAsyncDisposable
         Paths = new ApplicationDataPaths(DataDirectory);
         Redactor = new SensitiveDataRedactor();
         SafeLog = new SafeLogService(Paths, timeProvider, Redactor);
-        OAuth = new OAuthPairingService(Paths, new InMemoryProtectedSecretStore(), timeProvider);
+        ClientReadiness = new AgentClientReadinessService(timeProvider);
+        OAuth = new OAuthPairingService(Paths, new InMemoryProtectedSecretStore(), timeProvider, ClientReadiness);
         SettingsStore = new ApplicationSettingsStore(Paths);
         var credentialCoordinator = new CredentialStoreCoordinator(session, session);
         ConnectionManager = new ExchangeConnectionManager(
@@ -124,6 +126,7 @@ internal sealed class TestServerContext : IAsyncDisposable
             registry,
             Sessions,
             OAuth,
+            ClientReadiness,
             logger);
     }
 

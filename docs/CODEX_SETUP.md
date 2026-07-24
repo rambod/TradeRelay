@@ -7,11 +7,14 @@ TradeRelay uses Streamable HTTP on loopback. The default endpoint is `http://127
 1. Start TradeRelay and its MCP server.
 2. Open **Connections → Agent clients** and select **Codex**.
 3. Review the exact command and the `~/.agents/skills/traderelay-operator` target.
-4. Confirm and select **Install**. TradeRelay invokes the native Codex MCP command with argument arrays and copies the canonical skill only into its owned directory.
-5. Start Codex. Its OAuth browser flow creates a five-minute pairing request in TradeRelay.
+4. Confirm and select **Install / Repair**. TradeRelay runs `codex mcp add traderelay --url <endpoint>` with an argument array and copies the canonical skill only into its owned directory.
+5. Select **Authenticate**. TradeRelay runs `codex mcp login traderelay`; the OAuth browser flow creates a five-minute pairing request.
 6. Review the client, redirect, expiry, and scopes in Connections. Approve Read & Plan. Grant Trade only through an explicit re-pairing when required.
+7. Start a Codex session and use TradeRelay. The desktop shows **Ready** only after Codex initializes MCP, discovers tools, and successfully invokes `get_system_status`.
 
 Repair repeats the reviewed owned installation. Uninstall removes the `traderelay` MCP entry and only the skill directory carrying TradeRelay's ownership marker. A conflicting entry or skill is never overwritten.
+
+If Codex is detected but its binary cannot report a version, TradeRelay reports **Broken installation** rather than claiming success. Reinstall Codex, run Detect again, then Repair.
 
 ## Advanced legacy bearer setup
 
@@ -33,4 +36,4 @@ tool_timeout_sec = 60
 enabled = true
 ```
 
-Never paste the token into configuration or chat. Before a write, use `get_system_status`, make exchange/environment explicit, prepare the immutable order, respect desktop approval, and reconcile after a single submission attempt.
+Never paste the token into configuration or chat. Legacy bearer access is restricted to Read & Plan and cannot authorize trading tools. Before a write, use OAuth, call `get_system_status`, make exchange/environment explicit, prepare the immutable order, respect desktop approval, and reconcile after a single submission attempt.

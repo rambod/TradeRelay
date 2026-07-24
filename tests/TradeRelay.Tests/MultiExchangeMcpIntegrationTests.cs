@@ -1,7 +1,10 @@
+using System.Security.Cryptography;
+using System.Text;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using TradeRelay.Core.Models;
 using TradeRelay.Core.Providers;
+using TradeRelay.Desktop.Services;
 using Xunit;
 
 namespace TradeRelay.Tests;
@@ -17,7 +20,7 @@ public sealed class MultiExchangeMcpIntegrationTests
         Assert.True((await context.Sessions.SaveAsync(new ExchangeId("binance"), credentials, false, default)).Success);
         await context.Sessions.SelectAsync(new ExchangeId("binance"), default);
         await context.Host.StartServerAsync();
-        await using McpClient client = await CreateClientAsync(context.Host.Snapshot.Url, context.TokenService.CurrentToken);
+        await using McpClient client = await CreateTradeClientAsync(context);
         IList<McpClientTool> tools = await client.ListToolsAsync();
 
         CallToolResult ticker = await tools.Single(item => item.Name == "get_ticker").CallAsync(new Dictionary<string, object?> { ["symbol"] = "BTCUSDT", ["exchange"] = "binance" });
@@ -38,6 +41,41 @@ public sealed class MultiExchangeMcpIntegrationTests
     }
 
     private static async Task<McpClient> CreateClientAsync(string endpoint, string token) => await McpClient.CreateAsync(new HttpClientTransport(new HttpClientTransportOptions { Endpoint = new Uri(endpoint), TransportMode = HttpTransportMode.StreamableHttp, AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = "Bearer " + token } }));
+
+    private static async Task<McpClient> CreateTradeClientAsync(TestServerContext context)
+    {
+        const string redirectUri = "http://127.0.0.1:49202/callback";
+        string verifier = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        string challenge = Convert.ToBase64String(
+                SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        OAuthClientSnapshot registered =
+            context.OAuth.RegisterClient("Multi-exchange test", [redirectUri]);
+        OAuthPairingSnapshot pairing = context.OAuth.BeginAuthorization(
+            registered.ClientId,
+            redirectUri,
+            "multi-exchange-state",
+            challenge,
+            "S256",
+            [TradeRelayScopes.Read, TradeRelayScopes.Plan, TradeRelayScopes.Trade],
+            context.Host.Snapshot.Url);
+        Assert.True(context.OAuth.Approve(pairing.PairingId, grantTrade: true));
+        string redirect = context.OAuth.GetAuthorizationRedirect(pairing.PairingId)!;
+        string code = Uri.UnescapeDataString(
+            redirect.Split("code=", 2)[1].Split('&')[0]);
+        OAuthTokenResult token = await context.OAuth.ExchangeCodeAsync(
+            code,
+            registered.ClientId,
+            redirectUri,
+            verifier,
+            context.Host.Snapshot.Url,
+            default);
+        Assert.True(token.Success);
+        return await CreateClientAsync(
+            context.Host.Snapshot.Url,
+            token.AccessToken!);
+    }
 
     private sealed class ReadOnlyProviderFactory : IExchangeProviderFactory
     {

@@ -23,14 +23,21 @@ public sealed class OAuthEndpointIntegrationTests
 
         using JsonDocument protectedMetadata = JsonDocument.Parse(await http.GetStringAsync(origin + "/.well-known/oauth-protected-resource"));
         Assert.Equal(origin + "/mcp", protectedMetadata.RootElement.GetProperty("resource").GetString());
+        using JsonDocument pathMetadata = JsonDocument.Parse(
+            await http.GetStringAsync(origin + "/.well-known/oauth-protected-resource/mcp"));
+        Assert.Equal(
+            origin + "/mcp",
+            pathMetadata.RootElement.GetProperty("resource").GetString());
         using HttpResponseMessage registration = await http.PostAsync(origin + "/oauth/register", Json(new { client_name = "Integration Client", redirect_uris = new[] { "http://127.0.0.1:49152/callback" } }));
         Assert.Equal(HttpStatusCode.Created, registration.StatusCode);
         using JsonDocument registered = JsonDocument.Parse(await registration.Content.ReadAsStringAsync());
         string clientId = registered.RootElement.GetProperty("client_id").GetString()!;
         (string verifier, string challenge) = Pkce();
-        string authorize = origin + "/oauth/authorize?response_type=code&client_id=" + Uri.EscapeDataString(clientId) + "&redirect_uri=" + Uri.EscapeDataString("http://127.0.0.1:49152/callback") + "&state=integration-state&code_challenge=" + challenge + "&code_challenge_method=S256&scope=traderelay.read";
+        string authorize = origin + "/oauth/authorize?response_type=code&client_id=" + Uri.EscapeDataString(clientId) + "&redirect_uri=" + Uri.EscapeDataString("http://127.0.0.1:49152/callback") + "&state=integration-state&code_challenge=" + challenge + "&code_challenge_method=S256&scope=traderelay.read&resource=" + Uri.EscapeDataString(origin + "/mcp");
         using HttpResponseMessage authorization = await http.GetAsync(authorize);
         Assert.Equal(HttpStatusCode.OK, authorization.StatusCode);
+        Assert.Equal("no-store", authorization.Headers.CacheControl?.ToString());
+        Assert.True(authorization.Headers.Contains("Content-Security-Policy"));
         OAuthPairingSnapshot pending = Assert.Single(context.OAuth.GetPendingPairings());
         Assert.True(context.OAuth.Approve(pending.PairingId, grantTrade: false));
         using JsonDocument pairing = JsonDocument.Parse(await http.GetStringAsync(origin + "/oauth/pairing/" + pending.PairingId));
@@ -45,6 +52,7 @@ public sealed class OAuthEndpointIntegrationTests
             ["client_id"] = clientId,
             ["redirect_uri"] = "http://127.0.0.1:49152/callback",
             ["code_verifier"] = verifier,
+            ["resource"] = origin + "/mcp",
         }));
         tokenResponse.EnsureSuccessStatusCode();
         using JsonDocument token = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
@@ -58,6 +66,13 @@ public sealed class OAuthEndpointIntegrationTests
         }));
         McpClientTool status = (await client.ListToolsAsync()).Single(tool => tool.Name == "get_system_status");
         Assert.NotEqual(true, (await status.CallAsync()).IsError);
+        AgentClientReadinessSnapshot readiness =
+            Assert.IsType<AgentClientReadinessSnapshot>(
+                context.ClientReadiness.GetClient(clientId));
+        Assert.Equal(AgentClientReadinessState.Ready, readiness.State);
+        Assert.True(readiness.Initialized);
+        Assert.True(readiness.ToolsDiscovered);
+        Assert.True(readiness.SystemStatusVerified);
         McpClientTool prepare = (await client.ListToolsAsync()).Single(tool => tool.Name == "prepare_order");
         await Assert.ThrowsAnyAsync<Exception>(async () => await prepare.CallAsync(new Dictionary<string, object?> { ["clientRequestId"] = "scope-check", ["symbol"] = "BTCUSDT", ["side"] = "Buy", ["orderType"] = "Market", ["quantity"] = 1m }));
     }

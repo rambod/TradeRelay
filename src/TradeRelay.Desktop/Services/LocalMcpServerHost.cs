@@ -31,6 +31,7 @@ internal sealed class LocalMcpServerHost(
     IExchangeProviderRegistry providerRegistry,
     IExchangeSessionCoordinator sessionCoordinator,
     OAuthPairingService oauthPairing,
+    AgentClientReadinessService clientReadiness,
     ILogger<LocalMcpServerHost> logger) : IHostedService
 {
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
@@ -105,6 +106,8 @@ internal sealed class LocalMcpServerHost(
                     AuthenticationEnabled: true,
                     ConnectedSessionCount: null,
                     LastError: null));
+                clientReadiness.InvalidateActiveConnections(
+                    "The MCP server restarted. The client must initialize and verify tools again.");
 
                 logger.LogInformation(
                     "Local MCP server started on loopback port {Port}",
@@ -197,6 +200,8 @@ internal sealed class LocalMcpServerHost(
                 State = McpServerState.Stopped,
                 LastError = null
             });
+            clientReadiness.InvalidateActiveConnections(
+                "The MCP server stopped. Start it and reconnect the client.");
 
             logger.LogInformation("Local MCP server stopped");
             await safeLog.TryWriteAsync(SafeLogLevel.Information, "MCP_STOPPED", "mcp.lifecycle", "The local MCP server stopped.", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -256,6 +261,7 @@ internal sealed class LocalMcpServerHost(
         builder.Services.AddSingleton<IExchangeProviderRegistry>(providerRegistry);
         builder.Services.AddSingleton(sessionCoordinator);
         builder.Services.AddSingleton(oauthPairing);
+        builder.Services.AddSingleton(clientReadiness);
 
         builder.Services
             .AddMcpServer(mcp =>

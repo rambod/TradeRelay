@@ -2,6 +2,25 @@
 
 All notable changes are documented here. TradeRelay uses semantic versioning; milestone tags before `1.0.0` are development releases.
 
+## [1.5.0] - 2026-07-24
+
+### Added
+
+- Verified agent-client readiness states spanning configuration, authentication, pairing, MCP initialization, tool discovery, and a successful `get_system_status`.
+- Transactional client installation and repair with ownership checks, post-install verification, bounded process output, safe rollback, and broken-CLI detection.
+- Focused Overview and tabbed Connections surfaces with distinct exchange, client, and advanced compatibility workflows.
+
+### Changed
+
+- Codex and Claude Code are the production-supported client paths; Gemini CLI is explicitly experimental.
+- Rebuilt the operator rail, context strip, status surfaces, client list, and action layout for clearer use at 1080×720 and 900×640.
+- Simplified setup documentation around Install, Authenticate, Approve, and Verify.
+
+### Security
+
+- Bound OAuth codes, access grants, and refresh rotation to the exact MCP resource; added loopback Origin enforcement and hardened browser response headers.
+- Restricted the legacy bearer token to Read & Plan. Trading tools require an OAuth grant with `traderelay.trade`.
+
 ## [1.4.1] - 2026-07-14
 
 ### Fixed

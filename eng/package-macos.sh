@@ -71,7 +71,7 @@ if [[ "$notary_values" -ne 0 && "$notary_values" -ne 3 ]]; then
 fi
 
 rm -f "$archive"
-(cd "$stage_dir" && ditto -c -k --keepParent TradeRelay.app "$archive")
+(cd "$stage_dir" && COPYFILE_DISABLE=1 ditto -c -k --norsrc --noextattr --noqtn --keepParent TradeRelay.app "$archive")
 
 if [[ "$notary_values" -eq 3 ]]; then
   if [[ "$signing_state" != "signed" ]]; then
@@ -81,7 +81,7 @@ if [[ "$notary_values" -eq 3 ]]; then
   xcrun notarytool submit "$archive" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
   xcrun stapler staple "$bundle"
   rm -f "$archive"
-  (cd "$stage_dir" && ditto -c -k --keepParent TradeRelay.app "$archive")
+  (cd "$stage_dir" && COPYFILE_DISABLE=1 ditto -c -k --norsrc --noextattr --noqtn --keepParent TradeRelay.app "$archive")
   signing_state="signed-and-notarized"
 fi
 

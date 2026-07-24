@@ -22,6 +22,8 @@ Version 1.4 connects Bybit, Binance, and KuCoin concurrently for operator inspec
 
 Version 1.4.1 restores the approved compact Operations Rail, corrects minimum-window layout failures, and makes release downloads the first path in project documentation.
 
+Version 1.5 makes MCP connectivity trustworthy and makes the primary operator surfaces calmer and easier to scan. Codex and Claude Code installation is not reported as Ready until authentication, initialization, tool discovery, and a real `get_system_status` call succeed. Gemini CLI remains explicitly experimental.
+
 ## Brand Personality
 
 Calm, precise, protective. The product should communicate expert confidence without trading hype, alarm fatigue, or decorative complexity.

@@ -13,7 +13,8 @@ internal sealed record OAuthTokenResult(bool Success, string Code, string? Acces
 internal sealed class OAuthPairingService(
     ApplicationDataPaths paths,
     IProtectedSecretStore protectedStore,
-    TimeProvider timeProvider) : IHostedService
+    TimeProvider timeProvider,
+    AgentClientReadinessService readiness) : IHostedService
 {
     private static readonly TimeSpan PairingLifetime = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan CodeLifetime = TimeSpan.FromSeconds(60);
@@ -57,23 +58,33 @@ internal sealed class OAuthPairingService(
         string[] redirects = redirectUris.Where(IsAllowedRedirect).Distinct(StringComparer.Ordinal).Take(8).ToArray();
         if (redirects.Length == 0) throw new ArgumentException("At least one exact loopback redirect URI is required.", nameof(redirectUris));
         DateTimeOffset now = timeProvider.GetUtcNow();
-        var client = new RegisteredClient($"trc_{RandomHex(16)}", safeName, redirects, [], now, null, false);
+        var client = new RegisteredClient($"trc_{RandomHex(16)}", safeName, redirects, [], null, now, null, false);
         _clients[client.ClientId] = client;
+        readiness.Register(client.ClientId, client.ClientName);
         PersistClientsAsync(CancellationToken.None).GetAwaiter().GetResult();
         ClientsChanged?.Invoke(this, EventArgs.Empty);
         return ToSnapshot(client);
     }
 
-    public OAuthPairingSnapshot BeginAuthorization(string clientId, string redirectUri, string state, string codeChallenge, string codeChallengeMethod, IReadOnlyList<string> requestedScopes)
+    public OAuthPairingSnapshot BeginAuthorization(
+        string clientId,
+        string redirectUri,
+        string state,
+        string codeChallenge,
+        string codeChallengeMethod,
+        IReadOnlyList<string> requestedScopes,
+        string resource)
     {
         if (!_clients.TryGetValue(clientId, out RegisteredClient? client) || client.Revoked) throw new InvalidOperationException("The OAuth client is not registered.");
         if (!client.RedirectUris.Contains(redirectUri, StringComparer.Ordinal)) throw new InvalidOperationException("The redirect URI does not exactly match registration.");
         if (string.IsNullOrWhiteSpace(state) || state.Length > 256) throw new InvalidOperationException("A valid OAuth state value is required.");
         if (!string.Equals(codeChallengeMethod, "S256", StringComparison.Ordinal) || !IsBase64Url(codeChallenge, 43, 128)) throw new InvalidOperationException("PKCE-S256 is required.");
+        if (!IsAllowedResource(resource)) throw new InvalidOperationException("The protected resource is invalid.");
         string[] scopes = NormalizeScopes(requestedScopes);
         DateTimeOffset now = timeProvider.GetUtcNow();
-        var request = new PairingRequest(Guid.NewGuid(), clientId, client.ClientName, redirectUri, state, codeChallenge, scopes, OAuthPairingState.Pending, now, now + PairingLifetime, null, null);
+        var request = new PairingRequest(Guid.NewGuid(), clientId, client.ClientName, redirectUri, state, codeChallenge, scopes, resource, OAuthPairingState.Pending, now, now + PairingLifetime, null, null);
         _pairings[request.PairingId] = request;
+        readiness.MarkPairingPending(clientId);
         OAuthPairingSnapshot snapshot = ToSnapshot(request);
         PairingChanged?.Invoke(this, snapshot);
         return snapshot;
@@ -86,7 +97,7 @@ internal sealed class OAuthPairingService(
         if (!granted.Contains(TradeRelayScopes.Read, StringComparer.Ordinal)) granted = [TradeRelayScopes.Read, .. granted];
         string code = $"tra_{RandomHex(32)}";
         DateTimeOffset now = timeProvider.GetUtcNow();
-        var authorizationCode = new AuthorizationCode(Hash(code), request.ClientId, request.RedirectUri, request.CodeChallenge, granted, now + CodeLifetime, request.PairingId);
+        var authorizationCode = new AuthorizationCode(Hash(code), request.ClientId, request.RedirectUri, request.CodeChallenge, request.Resource, granted, now + CodeLifetime, request.PairingId);
         _codes[authorizationCode.Hash] = authorizationCode;
         PairingRequest approved = request with { State = OAuthPairingState.Approved, AuthorizationCode = code, GrantedScopes = granted };
         _pairings[pairingId] = approved;
@@ -112,46 +123,64 @@ internal sealed class OAuthPairingService(
         return AddQuery(request.RedirectUri, "code", request.AuthorizationCode, "state", request.StateValue);
     }
 
-    public async Task<OAuthTokenResult> ExchangeCodeAsync(string code, string clientId, string redirectUri, string codeVerifier, CancellationToken cancellationToken)
+    public async Task<OAuthTokenResult> ExchangeCodeAsync(string code, string clientId, string redirectUri, string codeVerifier, string resource, CancellationToken cancellationToken)
     {
         string hash = Hash(code);
         if (!_codes.TryRemove(hash, out AuthorizationCode? grant) || grant.ExpiresUtc <= timeProvider.GetUtcNow()) return Failure("invalid_grant", "The authorization code is invalid, expired, or already used.");
-        if (!string.Equals(grant.ClientId, clientId, StringComparison.Ordinal) || !string.Equals(grant.RedirectUri, redirectUri, StringComparison.Ordinal) || !VerifyPkce(grant.CodeChallenge, codeVerifier)) return Failure("invalid_grant", "The authorization code binding is invalid.");
+        if (!string.Equals(grant.ClientId, clientId, StringComparison.Ordinal) ||
+            !string.Equals(grant.RedirectUri, redirectUri, StringComparison.Ordinal) ||
+            !string.Equals(grant.Resource, resource, StringComparison.Ordinal) ||
+            !VerifyPkce(grant.CodeChallenge, codeVerifier))
+        {
+            return Failure("invalid_grant", "The authorization code binding is invalid.");
+        }
         if (_pairings.TryGetValue(grant.PairingId, out PairingRequest? pairing))
         {
             PairingRequest completed = pairing with { State = OAuthPairingState.Completed, AuthorizationCode = null };
             _pairings[grant.PairingId] = completed;
             PairingChanged?.Invoke(this, ToSnapshot(completed));
         }
-        return await IssueTokensAsync(clientId, grant.Scopes, cancellationToken).ConfigureAwait(false);
+        return await IssueTokensAsync(clientId, grant.Scopes, grant.Resource, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<OAuthTokenResult> RefreshAsync(string refreshToken, string? requestedScope, CancellationToken cancellationToken)
+    public async Task<OAuthTokenResult> RefreshAsync(string refreshToken, string? requestedScope, string resource, CancellationToken cancellationToken)
     {
         await _refreshLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             if (!TryGetRefreshClient(refreshToken, out string clientId) || !_clients.TryGetValue(clientId, out RegisteredClient? client) || client.Revoked) return Failure("invalid_grant", "The refresh credential is invalid or revoked.");
+            if (!IsAllowedResource(resource) ||
+                !string.Equals(client.AuthorizedResource, resource, StringComparison.Ordinal))
+            {
+                return Failure("invalid_target", "The protected resource does not match this client grant.");
+            }
             if (client.LastSeenUtc is null || timeProvider.GetUtcNow() - client.LastSeenUtc > RefreshInactivity) return Failure("invalid_grant", "The refresh credential expired after inactivity.");
             string? storedHash = await protectedStore.LoadAsync(RefreshStorageId(clientId), cancellationToken).ConfigureAwait(false);
             if (storedHash is null || !FixedEquals(storedHash, Hash(refreshToken))) return Failure("invalid_grant", "The refresh credential is invalid or already rotated.");
             string[] scopes = string.IsNullOrWhiteSpace(requestedScope) ? client.GrantedScopes : NormalizeScopes(requestedScope.Split(' ', StringSplitOptions.RemoveEmptyEntries));
             if (scopes.Any(scope => !client.GrantedScopes.Contains(scope, StringComparer.Ordinal))) return Failure("invalid_scope", "Refresh cannot escalate client scopes.");
-            return await IssueTokensAsync(clientId, scopes, cancellationToken).ConfigureAwait(false);
+            return await IssueTokensAsync(clientId, scopes, resource, cancellationToken).ConfigureAwait(false);
         }
         finally { _refreshLock.Release(); }
     }
 
-    public bool ValidateAccessToken(string token, string requiredScope, out OAuthClientSnapshot? client)
+    public bool ValidateAccessToken(string token, string requiredScope, string resource, out OAuthClientSnapshot? client)
     {
         client = null;
         string hash = Hash(token);
         foreach ((string stored, AccessGrant grant) in _access)
         {
             if (!FixedEquals(stored, hash)) continue;
-            if (grant.ExpiresUtc <= timeProvider.GetUtcNow() || !grant.Scopes.Contains(requiredScope, StringComparer.Ordinal) || !_clients.TryGetValue(grant.ClientId, out RegisteredClient? registered) || registered.Revoked)
+            if (grant.ExpiresUtc <= timeProvider.GetUtcNow() ||
+                !string.Equals(grant.Resource, resource, StringComparison.Ordinal) ||
+                !_clients.TryGetValue(grant.ClientId, out RegisteredClient? registered) ||
+                registered.Revoked)
             {
                 _access.TryRemove(stored, out _);
+                return false;
+            }
+            if (!grant.Scopes.Contains(requiredScope, StringComparer.Ordinal))
+            {
                 return false;
             }
             client = ToSnapshot(registered);
@@ -164,6 +193,7 @@ internal sealed class OAuthPairingService(
     {
         if (!_clients.TryGetValue(clientId, out RegisteredClient? client)) return false;
         _clients[clientId] = client with { Revoked = true };
+        readiness.MarkRevoked(clientId);
         foreach ((string key, AccessGrant grant) in _access.Where(item => item.Value.ClientId == clientId).ToArray()) _access.TryRemove(key, out _);
         await protectedStore.DeleteAsync(RefreshStorageId(clientId), cancellationToken).ConfigureAwait(false);
         await PersistClientsAsync(cancellationToken).ConfigureAwait(false);
@@ -171,19 +201,26 @@ internal sealed class OAuthPairingService(
         return true;
     }
 
-    private async Task<OAuthTokenResult> IssueTokensAsync(string clientId, IReadOnlyList<string> scopes, CancellationToken cancellationToken)
+    private async Task<OAuthTokenResult> IssueTokensAsync(string clientId, IReadOnlyList<string> scopes, string resource, CancellationToken cancellationToken)
     {
         string accessToken = $"access.{RandomHex(32)}";
         string refreshToken = $"refresh.{clientId}.{RandomHex(32)}";
         DateTimeOffset now = timeProvider.GetUtcNow();
-        _access[Hash(accessToken)] = new AccessGrant(clientId, scopes.ToArray(), now + AccessLifetime);
+        _access[Hash(accessToken)] = new AccessGrant(clientId, resource, scopes.ToArray(), now + AccessLifetime);
         await protectedStore.SaveAsync(RefreshStorageId(clientId), Hash(refreshToken), cancellationToken).ConfigureAwait(false);
         if (_clients.TryGetValue(clientId, out RegisteredClient? client))
         {
-            _clients[clientId] = client with { GrantedScopes = scopes.ToArray(), LastSeenUtc = now, Revoked = false };
+            _clients[clientId] = client with
+            {
+                GrantedScopes = scopes.ToArray(),
+                AuthorizedResource = resource,
+                LastSeenUtc = now,
+                Revoked = false,
+            };
             await PersistClientsAsync(cancellationToken).ConfigureAwait(false);
             ClientsChanged?.Invoke(this, EventArgs.Empty);
         }
+        readiness.MarkPaired(clientId);
         return new OAuthTokenResult(true, "OK", accessToken, refreshToken, (int)AccessLifetime.TotalSeconds, string.Join(' ', scopes), null);
     }
 
@@ -194,6 +231,7 @@ internal sealed class OAuthPairingService(
         {
             PairingRequest expired = request with { State = OAuthPairingState.Expired };
             _pairings[id] = expired;
+            readiness.MarkExpired(request.ClientId);
             PairingChanged?.Invoke(this, ToSnapshot(expired));
         }
     }
@@ -204,7 +242,13 @@ internal sealed class OAuthPairingService(
         {
             if (!File.Exists(paths.OAuthClientsFile)) return;
             RegisteredClient[]? clients = JsonSerializer.Deserialize<RegisteredClient[]>(File.ReadAllText(paths.OAuthClientsFile));
-            foreach (RegisteredClient client in clients ?? []) _clients[client.ClientId] = client;
+            foreach (RegisteredClient client in clients ?? [])
+            {
+                _clients[client.ClientId] = client;
+                readiness.Register(client.ClientId, client.ClientName);
+                if (client.Revoked) readiness.MarkRevoked(client.ClientId);
+            }
+            ClientsChanged?.Invoke(this, EventArgs.Empty);
         }
         catch { }
     }
@@ -228,6 +272,13 @@ internal sealed class OAuthPairingService(
         return normalized.Length == 0 ? TradeRelayScopes.Default.ToArray() : normalized;
     }
     private static bool IsAllowedRedirect(string value) => Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && uri.Scheme == Uri.UriSchemeHttp && IPAddressIsLoopback(uri.Host);
+    private static bool IsAllowedResource(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) &&
+        uri.Scheme == Uri.UriSchemeHttp &&
+        IPAddressIsLoopback(uri.Host) &&
+        string.Equals(uri.AbsolutePath, "/mcp", StringComparison.Ordinal) &&
+        string.IsNullOrEmpty(uri.Query) &&
+        string.IsNullOrEmpty(uri.Fragment);
     private static bool IPAddressIsLoopback(string host) => string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) || System.Net.IPAddress.TryParse(host, out System.Net.IPAddress? address) && System.Net.IPAddress.IsLoopback(address);
     private static bool IsBase64Url(string value, int minimum, int maximum) => value.Length >= minimum && value.Length <= maximum && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
     private static bool VerifyPkce(string challenge, string verifier) => IsBase64Url(verifier, 43, 128) && FixedEquals(challenge, Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))).TrimEnd('=').Replace('+', '-').Replace('/', '_'));
@@ -241,8 +292,8 @@ internal sealed class OAuthPairingService(
     private static OAuthClientSnapshot ToSnapshot(RegisteredClient client) => new(client.ClientId, client.ClientName, client.RedirectUris, client.GrantedScopes, client.RegisteredUtc, client.LastSeenUtc, client.Revoked);
     private static OAuthPairingSnapshot ToSnapshot(PairingRequest request) => new(request.PairingId, request.ClientId, request.ClientName, request.RedirectUri, request.RequestedScopes, request.State, request.CreatedUtc, request.ExpiresUtc, request.State == OAuthPairingState.Rejected ? "Pairing was rejected by the desktop operator." : null);
 
-    private sealed record RegisteredClient(string ClientId, string ClientName, string[] RedirectUris, string[] GrantedScopes, DateTimeOffset RegisteredUtc, DateTimeOffset? LastSeenUtc, bool Revoked);
-    private sealed record PairingRequest(Guid PairingId, string ClientId, string ClientName, string RedirectUri, string StateValue, string CodeChallenge, string[] RequestedScopes, OAuthPairingState State, DateTimeOffset CreatedUtc, DateTimeOffset ExpiresUtc, string? AuthorizationCode, string[]? GrantedScopes);
-    private sealed record AuthorizationCode(string Hash, string ClientId, string RedirectUri, string CodeChallenge, string[] Scopes, DateTimeOffset ExpiresUtc, Guid PairingId);
-    private sealed record AccessGrant(string ClientId, string[] Scopes, DateTimeOffset ExpiresUtc);
+    private sealed record RegisteredClient(string ClientId, string ClientName, string[] RedirectUris, string[] GrantedScopes, string? AuthorizedResource, DateTimeOffset RegisteredUtc, DateTimeOffset? LastSeenUtc, bool Revoked);
+    private sealed record PairingRequest(Guid PairingId, string ClientId, string ClientName, string RedirectUri, string StateValue, string CodeChallenge, string[] RequestedScopes, string Resource, OAuthPairingState State, DateTimeOffset CreatedUtc, DateTimeOffset ExpiresUtc, string? AuthorizationCode, string[]? GrantedScopes);
+    private sealed record AuthorizationCode(string Hash, string ClientId, string RedirectUri, string CodeChallenge, string Resource, string[] Scopes, DateTimeOffset ExpiresUtc, Guid PairingId);
+    private sealed record AccessGrant(string ClientId, string Resource, string[] Scopes, DateTimeOffset ExpiresUtc);
 }
