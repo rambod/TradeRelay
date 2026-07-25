@@ -29,7 +29,7 @@
       <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <Style Selector="Button">
-      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="Padding" Value="14,9" />
       <Setter Property="MinHeight" Value="44" />
       <Setter Property="MinWidth" Value="72" />
       <Setter Property="CornerRadius" Value="8" />
@@ -126,7 +126,7 @@
     <Style Selector="TextBox">
       <Setter Property="MinHeight" Value="44" />
       <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="Padding" Value="12,8" />
       <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -138,6 +138,12 @@
     <Style Selector="ComboBox">
       <Setter Property="MinHeight" Value="44" />
       <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector="DatePicker">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="MinWidth" Value="280" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
     <Style Selector="CheckBox">
       <Setter Property="MinHeight" Value="44" />
@@ -160,6 +166,18 @@
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="999" />
+    </Style>
+    <Style Selector="Border.readyBadge">
+      <Setter Property="Background" Value="#123128" />
+      <Setter Property="BorderBrush" Value="#2D725E" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="Border.actionBadge">
+      <Setter Property="Background" Value="#302919" />
+      <Setter Property="BorderBrush" Value="#746332" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
     </Style>
     <Style Selector="Border.warningPanel">
       <Setter Property="Background" Value="#2B2618" />
@@ -203,6 +221,13 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource MutedInkBrush}" />
       <Setter Property="LetterSpacing" Value="0.8" />
+    </Style>
+    <Style Selector="StackPanel.pageHeader">
+      <Setter Property="Spacing" Value="5" />
+      <Setter Property="MaxWidth" Value="760" />
+    </Style>
+    <Style Selector="WrapPanel.actionRow">
+      <Setter Property="Orientation" Value="Horizontal" />
     </Style>
   </Application.Styles>
 </Application>

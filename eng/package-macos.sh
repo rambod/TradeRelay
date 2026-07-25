@@ -3,14 +3,16 @@ set -euo pipefail
 
 rid="${1:?usage: package-macos.sh <osx-arm64|osx-x64> [output-directory]}"
 output_root="${2:-artifacts/release}"
-version="${TRADERELAY_VERSION:-1.0.0}"
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+configured_version="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' "$repo_root/Directory.Build.props")"
+version="${TRADERELAY_VERSION:-$configured_version}"
+test -n "$version"
 
 case "$rid" in
   osx-arm64|osx-x64) ;;
   *) printf 'Unsupported macOS RID: %s\n' "$rid" >&2; exit 2 ;;
 esac
 
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 publish_dir="$repo_root/artifacts/publish/$rid"
 stage_dir="$repo_root/artifacts/package/$rid"
 bundle="$stage_dir/TradeRelay.app"

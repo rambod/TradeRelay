@@ -2,6 +2,27 @@
 
 All notable changes are documented here. TradeRelay uses semantic versioning; milestone tags before `1.0.0` are development releases.
 
+## [1.6.0] - 2026-07-25
+
+### Fixed
+
+- Made failed Live enablement visible and actionable instead of hiding the reason behind a confirmation overlay.
+- Corrected approval feedback so Live plans no longer claim eligibility for a Demo execution flow.
+- Removed overlapping headers, badges, date fields, form controls, and action groups at supported desktop sizes.
+- Corrected environment-specific credential guidance after switching between Bybit Demo and Live.
+
+### Changed
+
+- Replaced the Live enablement modal with an inline readiness workflow covering account access, permissions, MCP, risk, audit, and reconciliation.
+- Clarified that risk values are operator-configured maximums, not minimum trade requirements; a `$500` maximum does not prevent a valid `$50` order.
+- Rebuilt Overview, Operations, Approvals, Activity, Connections, Risk, and Settings around wrapping actions, readable single-column forms, and adaptive list/detail layouts.
+- Described TradeRelay consistently as a connector and safety adapter rather than a strategy or autonomous trading bot.
+
+### Security
+
+- Preserved exact-phrase Live confirmation, session-only enablement, OAuth Trade scope, centralized write gates, immutable approvals, mandatory pre-action auditing, and reconciliation.
+- Added persistent readiness and decision explanations without weakening any write prerequisite.
+
 ## [1.5.0] - 2026-07-24
 
 ### Added

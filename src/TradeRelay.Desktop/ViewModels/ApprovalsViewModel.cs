@@ -52,6 +52,13 @@ internal sealed partial class ApprovalsViewModel : ObservableObject, IDisposable
     public string SelectedIds => SelectedOrder is null ? "—" : $"Preparation {SelectedOrder.PreparationId:N}{Environment.NewLine}Client {SelectedOrder.ClientOrderId}{Environment.NewLine}Hash {SelectedOrder.ImmutableHash[..16]}…";
     public string SelectedWarnings => SelectedOrder is null || SelectedOrder.Warnings.Count == 0 ? "None" : string.Join(Environment.NewLine, SelectedOrder.Warnings.Select(warning => $"• {warning}"));
     public string SelectedExecution => SelectedOrder?.Submission is null ? "Not submitted" : $"{SelectedOrder.Submission.Status} · Filled {SelectedOrder.Submission.FilledQuantity}/{SelectedOrder.Submission.OriginalQuantity} · Remaining {SelectedOrder.Submission.RemainingQuantity} · Average {SelectedOrder.Submission.AverageFillPrice?.ToString() ?? "—"}{Environment.NewLine}{SelectedOrder.Submission.Message}";
+    public string PlanDecisionHint => SelectedOrder switch
+    {
+        null => "Select a prepared plan to review it.",
+        { State: PreparedOrderState.PendingApproval } when _timeProvider.GetUtcNow() < SelectedOrder.ExpiresAtUtc => "This unexpired plan is ready for an Approve or Reject decision.",
+        { State: PreparedOrderState.Expired } => "This plan expired. The MCP client must prepare a new plan.",
+        _ => $"This plan is {SelectedOrder.State} and is read-only.",
+    };
 
     public bool HasLiveActionSelection => SelectedLiveAction is not null;
     public string SelectedLiveActionTitle => SelectedLiveAction is null ? "Select a Live action" : SelectedLiveAction.Request.Action switch { LiveActionType.CancelAllOrders => "Cancel all orders", _ => "Close position" };
@@ -61,6 +68,13 @@ internal sealed partial class ApprovalsViewModel : ObservableObject, IDisposable
     public string SelectedLiveActionSnapshot => SelectedLiveAction is null ? "—" : $"Symbol {SelectedLiveAction.Request.Symbol ?? "All USDT-linear"} · Quantity {SelectedLiveAction.Request.Quantity?.ToString("G29") ?? "Full/all"} · Matching at request {SelectedLiveAction.Request.CurrentMatchingCount}";
     public string SelectedLiveActionIds => SelectedLiveAction is null ? "—" : $"Confirmation {SelectedLiveAction.ConfirmationId:N}{Environment.NewLine}Request {SelectedLiveAction.ClientRequestId}{Environment.NewLine}Hash {SelectedLiveAction.ImmutableHash[..16]}…";
     public string SelectedLiveActionResult => SelectedLiveAction?.ResultMessage ?? "Not executed";
+    public string LiveDecisionHint => SelectedLiveAction switch
+    {
+        null => "Select a Live action to review it.",
+        { State: LiveActionConfirmationState.Pending } when _timeProvider.GetUtcNow() < SelectedLiveAction.ExpiresAtUtc => "This 60-second confirmation is ready for an Approve or Reject decision.",
+        { State: LiveActionConfirmationState.Expired } => "This confirmation expired. The MCP client must request the action again.",
+        _ => $"This confirmation is {SelectedLiveAction.State} and is read-only.",
+    };
 
     partial void OnSelectedOrderChanged(PreparedOrder? value)
     {
@@ -180,6 +194,7 @@ internal sealed partial class ApprovalsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SelectedLiveActionState)); OnPropertyChanged(nameof(SelectedLiveActionExpiry));
         OnPropertyChanged(nameof(SelectedLiveActionScope)); OnPropertyChanged(nameof(SelectedLiveActionSnapshot));
         OnPropertyChanged(nameof(SelectedLiveActionIds)); OnPropertyChanged(nameof(SelectedLiveActionResult));
+        OnPropertyChanged(nameof(LiveDecisionHint));
     }
 
     private void NotifySelected()
@@ -189,6 +204,7 @@ internal sealed partial class ApprovalsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SelectedNormalized)); OnPropertyChanged(nameof(SelectedProtection)); OnPropertyChanged(nameof(SelectedRisk));
         OnPropertyChanged(nameof(SelectedIds)); OnPropertyChanged(nameof(SelectedWarnings));
         OnPropertyChanged(nameof(SelectedExecution));
+        OnPropertyChanged(nameof(PlanDecisionHint));
     }
 
     private void AuditDecision(PreparedOrder? order, string action, string result)

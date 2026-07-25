@@ -8,139 +8,137 @@
     x:DataType="viewModels:AgentClientsViewModel">
   <StackPanel Spacing="16">
     <Border Classes="panel" Padding="20">
-      <StackPanel Spacing="16">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-          <StackPanel Spacing="4">
-            <TextBlock FontSize="16" FontWeight="SemiBold" Text="Agent clients" />
-            <TextBlock Classes="muted"
-                       Text="Codex and Claude Code are supported. Gemini CLI remains experimental."
-                       TextWrapping="Wrap" />
-          </StackPanel>
-          <Button Grid.Column="1"
-                  Classes="quiet"
-                  Command="{Binding DetectCommand}"
-                  Content="Detect clients" />
-        </Grid>
-
-        <Grid ColumnDefinitions="2*,3*" ColumnSpacing="18">
-          <ListBox ItemsSource="{Binding Clients}"
-                   SelectedItem="{Binding SelectedClient}"
-                   MinHeight="220">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="services:AgentClientStatus">
-                <Grid Margin="8,7" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <StackPanel Spacing="3">
-                    <TextBlock Classes="value" Text="{Binding DisplayName}" />
-                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Version}" />
-                    <TextBlock Classes="warningText"
-                               FontSize="12"
-                               Text="{Binding SafeError}"
-                               MaxWidth="230"
-                               TextWrapping="Wrap" />
-                  </StackPanel>
-                  <Border Grid.Column="1"
-                          Classes="statusBadge"
-                          Padding="9,5"
-                          VerticalAlignment="Top">
-                    <TextBlock FontSize="11"
-                               FontWeight="SemiBold"
-                               Text="{Binding State}" />
-                  </Border>
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-
-          <StackPanel Grid.Column="1" Spacing="10">
-            <TextBlock Classes="fieldLabel" Text="Installation preview" />
-            <TextBox MinHeight="150"
-                     IsReadOnly="True"
-                     AcceptsReturn="True"
-                     Text="{Binding Preview}"
-                     FontFamily="Menlo,Consolas,monospace"
+      <StackPanel Spacing="14">
+        <StackPanel Spacing="4">
+          <TextBlock FontSize="17" FontWeight="SemiBold" Text="Agent client installation" />
+          <TextBlock Classes="muted"
+                     Text="Codex and Claude Code are supported. Gemini CLI remains experimental. Installation never grants Trade scope automatically."
                      TextWrapping="Wrap" />
-            <CheckBox IsChecked="{Binding InstallationAcknowledged}"
-                      Content="I reviewed these exact commands and targets." />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Classes="primary"
-                      Command="{Binding InstallCommand}"
-                      Content="Install / Repair" />
-              <Button Command="{Binding AuthenticateCommand}" Content="Authenticate" />
-              <Button Classes="quiet"
-                      Command="{Binding UninstallCommand}"
-                      Content="Uninstall" />
-            </StackPanel>
-            <TextBlock Classes="statusText" Text="{Binding Status}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Grid>
+        </StackPanel>
+        <Button Classes="quiet"
+                HorizontalAlignment="Left"
+                Command="{Binding DetectCommand}"
+                Content="Detect installed clients" />
+
+        <ListBox ItemsSource="{Binding Clients}"
+                 SelectedItem="{Binding SelectedClient}"
+                 MinHeight="170"
+                 MaxHeight="260">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="services:AgentClientStatus">
+              <Grid Margin="8,7" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="3">
+                  <TextBlock Classes="value" Text="{Binding DisplayName}" />
+                  <TextBlock Classes="muted" FontSize="12" Text="{Binding Version}" />
+                  <TextBlock Classes="warningText"
+                             FontSize="12"
+                             Text="{Binding SafeError}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <Border Grid.Column="1"
+                        Classes="statusBadge"
+                        Padding="9,5"
+                        VerticalAlignment="Top">
+                  <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding State}" />
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock Classes="fieldLabel" Text="Installation preview" />
+        <TextBox MinHeight="120"
+                 MaxHeight="220"
+                 IsReadOnly="True"
+                 AcceptsReturn="True"
+                 Text="{Binding Preview}"
+                 FontFamily="Menlo,Consolas,monospace"
+                 TextWrapping="Wrap" />
+        <CheckBox IsChecked="{Binding InstallationAcknowledged}"
+                  Content="I reviewed these exact commands and targets." />
+        <WrapPanel Classes="actionRow">
+          <Button Margin="0,0,8,8"
+                  Classes="primary"
+                  Command="{Binding InstallCommand}"
+                  Content="Install or repair" />
+          <Button Margin="0,0,8,8"
+                  Command="{Binding AuthenticateCommand}"
+                  Content="Authenticate" />
+          <Button Margin="0,0,8,8"
+                  Classes="quiet"
+                  Command="{Binding UninstallCommand}"
+                  Content="Uninstall" />
+        </WrapPanel>
+        <TextBlock Classes="statusText" FontWeight="SemiBold" Text="{Binding Status}" TextWrapping="Wrap" />
       </StackPanel>
     </Border>
 
-    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-      <Border Classes="panel" Padding="20">
-        <StackPanel Spacing="10">
-          <TextBlock FontSize="16" FontWeight="SemiBold" Text="Pending pairing" />
-          <TextBlock Classes="muted"
-                     Text="Approve the exact client and scope request shown here."
-                     TextWrapping="Wrap" />
-          <ListBox MinHeight="92"
-                   ItemsSource="{Binding PendingPairings}"
-                   SelectedItem="{Binding SelectedPairing}">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="core:OAuthPairingSnapshot">
-                <StackPanel Margin="7" Spacing="3">
-                  <TextBlock Classes="value" Text="{Binding ClientName}" />
-                  <TextBlock Classes="muted" Text="{Binding RequestedScopes}" />
-                  <TextBlock Classes="mono" Text="{Binding PairingId}" />
-                </StackPanel>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          <CheckBox IsChecked="{Binding GrantTradeScope}"
-                    Content="Also grant Trade scope" />
-          <TextBlock Classes="warningText"
-                     Text="Trade scope still cannot bypass desktop enablement, approval, audit, or reconciliation."
-                     TextWrapping="Wrap" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Classes="primary"
-                    Command="{Binding ApprovePairingCommand}"
-                    Content="Approve pairing" />
-            <Button Classes="danger"
-                    Command="{Binding RejectPairingCommand}"
-                    Content="Reject" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
+    <Border Classes="panel" Padding="20">
+      <StackPanel Spacing="10">
+        <TextBlock FontSize="17" FontWeight="SemiBold" Text="Pending OAuth pairing" />
+        <TextBlock Classes="muted"
+                   Text="Approve the exact client and requested scopes. Read and Plan are normal; Trade is a separate operator decision."
+                   TextWrapping="Wrap" />
+        <ListBox MinHeight="96"
+                 MaxHeight="220"
+                 ItemsSource="{Binding PendingPairings}"
+                 SelectedItem="{Binding SelectedPairing}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="core:OAuthPairingSnapshot">
+              <StackPanel Margin="7" Spacing="3">
+                <TextBlock Classes="value" Text="{Binding ClientName}" />
+                <TextBlock Classes="muted" Text="{Binding RequestedScopes}" TextWrapping="Wrap" />
+                <TextBlock Classes="mono" Text="{Binding PairingId}" TextWrapping="Wrap" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <CheckBox IsChecked="{Binding GrantTradeScope}" Content="Also grant Trade scope" />
+        <TextBlock Classes="warningText"
+                   Text="Trade scope still cannot bypass desktop enablement, plan approval, audit, the write gate, or reconciliation."
+                   TextWrapping="Wrap" />
+        <WrapPanel Classes="actionRow">
+          <Button Margin="0,0,8,8"
+                  Classes="primary"
+                  Command="{Binding ApprovePairingCommand}"
+                  Content="Approve pairing" />
+          <Button Margin="0,0,8,8"
+                  Classes="danger"
+                  Command="{Binding RejectPairingCommand}"
+                  Content="Reject pairing" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
 
-      <Border Grid.Column="1" Classes="panel" Padding="20">
-        <StackPanel Spacing="10">
-          <TextBlock FontSize="16" FontWeight="SemiBold" Text="Paired clients" />
-          <TextBlock Classes="muted"
-                     Text="Ready requires authentication, initialize, tool discovery, and get_system_status."
-                     TextWrapping="Wrap" />
-          <ListBox MinHeight="142"
-                   ItemsSource="{Binding PairedClients}"
-                   SelectedItem="{Binding SelectedOAuthClient}">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="core:OAuthClientSnapshot">
-                <Grid Margin="7" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <StackPanel Spacing="3">
-                    <TextBlock Classes="value" Text="{Binding ClientName}" />
-                    <TextBlock Classes="muted" Text="{Binding GrantedScopes}" />
-                  </StackPanel>
-                  <TextBlock Grid.Column="1"
-                             Classes="muted"
-                             Text="{Binding LastSeenUtc, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" />
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          <Button Classes="danger"
-                  HorizontalAlignment="Left"
-                  Command="{Binding RevokeClientCommand}"
-                  Content="Revoke access" />
-        </StackPanel>
-      </Border>
-    </Grid>
+    <Border Classes="panel" Padding="20">
+      <StackPanel Spacing="10">
+        <TextBlock FontSize="17" FontWeight="SemiBold" Text="Paired clients" />
+        <TextBlock Classes="muted"
+                   Text="Ready means authentication, MCP initialize, tool discovery, and get_system_status all succeeded."
+                   TextWrapping="Wrap" />
+        <ListBox MinHeight="120"
+                 MaxHeight="240"
+                 ItemsSource="{Binding PairedClients}"
+                 SelectedItem="{Binding SelectedOAuthClient}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="core:OAuthClientSnapshot">
+              <Grid Margin="7" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="3">
+                  <TextBlock Classes="value" Text="{Binding ClientName}" />
+                  <TextBlock Classes="muted" Text="{Binding GrantedScopes}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Grid.Column="1"
+                           Classes="muted"
+                           Text="{Binding LastSeenUtc, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Button Classes="danger"
+                HorizontalAlignment="Left"
+                Command="{Binding RevokeClientCommand}"
+                Content="Revoke access" />
+      </StackPanel>
+    </Border>
   </StackPanel>
 </UserControl>

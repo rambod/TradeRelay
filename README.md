@@ -11,18 +11,18 @@ TradeRelay is a local desktop control plane for exchange accounts and MCP-capabl
 
 ## Download
 
-Version **1.5.0** ships as portable, self-contained applications. No .NET installation is required.
+Version **1.6.0** ships as portable, self-contained applications. No .NET installation is required.
 
-Current version: `1.5.0`
+Current version: `1.6.0`
 
 | Platform | Architecture | Download |
 | --- | --- | --- |
-| macOS 14+ | Apple Silicon | [TradeRelay-1.5.0-osx-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-osx-arm64.zip) |
-| macOS 14+ | Intel | [TradeRelay-1.5.0-osx-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-osx-x64.zip) |
-| Windows 11 | x64 | [TradeRelay-1.5.0-win-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-win-x64.zip) |
-| Windows 11 | ARM64 | [TradeRelay-1.5.0-win-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-win-arm64.zip) |
-| Ubuntu 24.04 | x64 | [TradeRelay-1.5.0-linux-x64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-linux-x64.tar.gz) |
-| Ubuntu 24.04 | ARM64 | [TradeRelay-1.5.0-linux-arm64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.5.0-linux-arm64.tar.gz) |
+| macOS 14+ | Apple Silicon | [TradeRelay-1.6.0-osx-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-osx-arm64.zip) |
+| macOS 14+ | Intel | [TradeRelay-1.6.0-osx-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-osx-x64.zip) |
+| Windows 11 | x64 | [TradeRelay-1.6.0-win-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-win-x64.zip) |
+| Windows 11 | ARM64 | [TradeRelay-1.6.0-win-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-win-arm64.zip) |
+| Ubuntu 24.04 | x64 | [TradeRelay-1.6.0-linux-x64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-linux-x64.tar.gz) |
+| Ubuntu 24.04 | ARM64 | [TradeRelay-1.6.0-linux-arm64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-linux-arm64.tar.gz) |
 
 [Download checksums](https://github.com/rambod/TradeRelay/releases/latest/download/SHA256SUMS) · [View the latest release](https://github.com/rambod/TradeRelay/releases/latest)
 
@@ -39,6 +39,8 @@ Release metadata states whether each package is signed. Unsigned packages are su
 
 Start with Bybit Demo when learning the workflow. Never use an API key with withdrawal permission.
 
+On Overview, **Review Live readiness** shows every prerequisite and routes you to the screen that can resolve it. Risk values are your configurable maximums, not TradeRelay-required order sizes: a `$500` maximum notional does not prevent a valid `$50` order when the remaining limits and exchange minimums pass.
+
 ## What TradeRelay provides
 
 - A compact operator console for positions, orders, fills, protection, approvals, activity, and runtime errors.
@@ -49,7 +51,7 @@ Start with Bybit Demo when learning the workflow. Never use an API key with with
 - OAuth pairing and direct per-user installation for Codex and Claude Code, with experimental Gemini CLI support.
 - Append-only activity auditing, safe logs, reconciliation, and secret-free diagnostics.
 
-TradeRelay is not a hosted trading service, strategy, signal provider, autonomous trader, or financial adviser. It does not blindly retry ambiguous submissions or automatically cancel orders when the application closes.
+TradeRelay is a connector and safety adapter. It is not a hosted trading service, strategy, signal provider, autonomous trading bot, or financial adviser. It does not choose order sizes, blindly retry ambiguous submissions, or automatically cancel orders when the application closes.
 
 ## Exchange capabilities
 

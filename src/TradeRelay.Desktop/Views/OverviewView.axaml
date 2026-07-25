@@ -5,24 +5,19 @@
     xmlns:viewModels="using:TradeRelay.Desktop.ViewModels"
     x:DataType="viewModels:MainWindowViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="28,24,28,32" Spacing="20">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
-        <StackPanel Spacing="5">
-          <TextBlock Classes="sectionTitle" Text="Overview" />
-          <TextBlock Classes="muted"
-                     Text="MCP readiness, exchange health, and the safety boundary for new trading actions."
-                     TextWrapping="Wrap" />
-        </StackPanel>
-        <Button Grid.Column="1"
-                Classes="danger"
-                IsVisible="{Binding IsTradingEnabled}"
-                Command="{Binding DisableTradingCommand}"
-                Content="Disable new trading actions" />
-      </Grid>
+    <StackPanel Margin="24,22,24,32" Spacing="18" MaxWidth="1080">
+      <StackPanel Classes="pageHeader">
+        <TextBlock Classes="sectionTitle" Text="Overview" />
+        <TextBlock Classes="muted"
+                   Text="Connect accounts and agents, inspect readiness, then deliberately enable new Bybit writes when you are ready."
+                   TextWrapping="Wrap" />
+      </StackPanel>
 
       <Border Classes="safetyStrip" Padding="16,13">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-          <Border Width="10" Height="10" CornerRadius="5"
+          <Border Width="10"
+                  Height="10"
+                  CornerRadius="5"
                   Background="{DynamicResource SuccessBrush}"
                   VerticalAlignment="Center" />
           <StackPanel Grid.Column="1" Spacing="2">
@@ -31,27 +26,31 @@
                        Text="{Binding TradingDetail}"
                        TextWrapping="Wrap" />
           </StackPanel>
-          <TextBlock Grid.Column="2"
-                     Classes="value"
-                     VerticalAlignment="Center"
-                     Text="{Binding EnvironmentStatus}" />
+          <Button Grid.Column="2"
+                  Classes="danger"
+                  IsVisible="{Binding IsTradingEnabled}"
+                  Command="{Binding DisableTradingCommand}"
+                  Content="Disable new writes" />
         </Grid>
       </Border>
 
-      <Grid ColumnDefinitions="3*,2*" ColumnSpacing="16">
-        <Border Classes="panel" Padding="20">
-          <StackPanel Spacing="16">
+      <WrapPanel ItemWidth="380"
+                 Orientation="Horizontal">
+        <Border Classes="panel" Padding="19" Margin="0,0,14,14">
+          <StackPanel Spacing="14">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <StackPanel Spacing="3">
-                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Local MCP" />
-                <TextBlock Classes="muted" Text="Authenticated loopback server" />
+                <TextBlock FontSize="16" FontWeight="SemiBold" Text="Local MCP connector" />
+                <TextBlock Classes="muted"
+                           Text="Authenticated loopback access for supported agent clients."
+                           TextWrapping="Wrap" />
               </StackPanel>
               <Border Grid.Column="1" Classes="statusBadge" Padding="10,5">
                 <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding ServerState}" />
               </Border>
             </Grid>
 
-            <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="11">
+            <Grid ColumnDefinitions="104,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
               <TextBlock Classes="muted" Text="Endpoint" />
               <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Endpoint}" TextWrapping="Wrap" />
               <TextBlock Grid.Row="1" Classes="muted" Text="Authentication" />
@@ -60,24 +59,28 @@
               <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LastError}" TextWrapping="Wrap" />
             </Grid>
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Classes="primary"
+            <WrapPanel Classes="actionRow">
+              <Button Margin="0,0,8,8"
+                      Classes="primary"
                       Command="{Binding StartServerCommand}"
                       Content="Start MCP" />
-              <Button Command="{Binding StopServerCommand}" Content="Stop" />
-              <Button Classes="quiet"
+              <Button Margin="0,0,8,8"
+                      Command="{Binding StopServerCommand}"
+                      Content="Stop" />
+              <Button Margin="0,0,8,8"
+                      Classes="quiet"
                       Command="{Binding ShowConnectionsCommand}"
                       Content="Set up clients" />
-            </StackPanel>
+            </WrapPanel>
             <TextBlock Classes="statusText" Text="{Binding ActionMessage}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
 
-        <Border Grid.Column="1" Classes="panel" Padding="20">
-          <StackPanel Spacing="15">
-            <TextBlock FontSize="16" FontWeight="SemiBold" Text="Account posture" />
+        <Border Classes="panel" Padding="19" Margin="0,0,0,14">
+          <StackPanel Spacing="13">
+            <TextBlock FontSize="16" FontWeight="SemiBold" Text="Account and approval posture" />
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="muted" Text="Access" />
+              <TextBlock Classes="muted" Text="Exchange access" />
               <TextBlock Grid.Column="1" Classes="value" Text="{Binding AccessStatus}" />
             </Grid>
             <Grid ColumnDefinitions="*,Auto">
@@ -95,24 +98,114 @@
             <Separator Background="{DynamicResource BorderBrush}" />
             <CheckBox IsVisible="{Binding IsDemoEnvironment}"
                       IsChecked="{Binding TradingAcknowledged}"
-                      Content="I understand this writes to Bybit Demo." />
+                      Content="I understand this sends writes to Bybit Demo." />
             <Button Classes="primary"
                     HorizontalAlignment="Stretch"
                     IsVisible="{Binding ShowDemoEnable}"
                     Command="{Binding EnableDemoTradingCommand}"
-                    Content="Enable Demo trading" />
+                    Content="Enable Demo writes for this session" />
             <Button Classes="danger"
                     HorizontalAlignment="Stretch"
                     IsVisible="{Binding ShowLiveEnable}"
                     Command="{Binding OpenLiveEnableDialogCommand}"
-                    Content="Review Live enablement" />
+                    Content="Review Live readiness" />
           </StackPanel>
         </Border>
-      </Grid>
+      </WrapPanel>
+
+      <Border Classes="panel"
+              Padding="20"
+              IsVisible="{Binding IsLiveEnableDialogOpen}">
+        <StackPanel Spacing="16">
+          <StackPanel Spacing="4">
+            <TextBlock FontSize="20"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource ErrorBrush}"
+                       Text="Enable Live writes" />
+            <TextBlock Classes="muted"
+                       MaxWidth="760"
+                       HorizontalAlignment="Left"
+                       Text="TradeRelay is a connector and safety adapter. It does not choose a trade or require a specific order size. Live enablement only opens the guarded Bybit write path for this application session."
+                       TextWrapping="Wrap" />
+          </StackPanel>
+
+          <ItemsControl ItemsSource="{Binding LiveReadiness}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="viewModels:LiveReadinessItem">
+                <Grid Margin="0,0,0,8" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel Spacing="2">
+                    <TextBlock Classes="value" Text="{Binding Label}" />
+                    <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Border Grid.Column="1"
+                          Classes.readyBadge="{Binding Ready}"
+                          Classes.actionBadge="{Binding !Ready}"
+                          Padding="9,5"
+                          VerticalAlignment="Center">
+                    <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding Status}" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Border Classes="liveBadge" Padding="15">
+            <StackPanel Spacing="7">
+              <TextBlock FontWeight="SemiBold"
+                         Foreground="{DynamicResource ErrorBrush}"
+                         Text="YOUR CURRENT SAFETY LIMITS" />
+              <TextBlock Text="{Binding LiveRiskSummary}" TextWrapping="Wrap" />
+              <TextBlock Classes="muted"
+                         Text="{Binding LiveRiskExplanation}"
+                         TextWrapping="Wrap" />
+              <Button Classes="quiet"
+                      HorizontalAlignment="Left"
+                      Command="{Binding ShowRiskCommand}"
+                      Content="Review or change Risk settings" />
+            </StackPanel>
+          </Border>
+
+          <TextBlock Classes="warningText"
+                     Text="{Binding LiveEnableWarnings}"
+                     TextWrapping="Wrap" />
+          <TextBlock Classes="fieldLabel" Text="Type ENABLE LIVE TRADING exactly" />
+          <TextBox AutomationProperties.Name="Live trading confirmation phrase"
+                   MaxWidth="620"
+                   HorizontalAlignment="Stretch"
+                   Text="{Binding LiveConfirmationText, Mode=TwoWay}" />
+          <TextBlock Classes="warningText"
+                     FontWeight="SemiBold"
+                     Text="{Binding LiveEnableStatus}"
+                     TextWrapping="Wrap" />
+          <TextBlock Classes="muted"
+                     Text="Disabling later blocks only new writes. It does not cancel orders, close positions, or remove exchange protection."
+                     TextWrapping="Wrap" />
+
+          <WrapPanel Classes="actionRow">
+            <Button Margin="0,0,8,8"
+                    Classes="quiet"
+                    Command="{Binding ShowConnectionsCommand}"
+                    Content="Open Connections" />
+            <Button Margin="0,0,8,8"
+                    Classes="quiet"
+                    Command="{Binding StartServerCommand}"
+                    Content="Start MCP" />
+            <Button Margin="0,0,8,8"
+                    Classes="quiet"
+                    Command="{Binding CancelLiveEnableCommand}"
+                    Content="Close review" />
+            <Button Margin="0,0,8,8"
+                    Classes="danger"
+                    Command="{Binding ConfirmLiveEnableCommand}"
+                    Content="Enable Live writes" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
 
       <Border Classes="warningPanel" Padding="16,13">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-          <PathIcon Width="18" Height="18"
+          <PathIcon Width="18"
+                    Height="18"
                     Foreground="{DynamicResource WarningBrush}"
                     Data="M13,14H11V10H13V14M13,18H11V16H13V18M1,21H23L12,2L1,21Z" />
           <TextBlock Grid.Column="1"

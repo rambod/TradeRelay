@@ -4,9 +4,13 @@ import plistlib
 import sys
 import tarfile
 import zipfile
+import xml.etree.ElementTree as ET
 
 release_dir = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "artifacts/release").resolve()
-version = sys.argv[2] if len(sys.argv) > 2 else "1.0.0"
+root = pathlib.Path(__file__).resolve().parents[1]
+version = sys.argv[2] if len(sys.argv) > 2 else ET.parse(root / "Directory.Build.props").getroot().findtext(".//Version")
+if not version:
+    raise SystemExit("Directory.Build.props does not define Version.")
 expected = {
     f"TradeRelay-{version}-osx-arm64.zip",
     f"TradeRelay-{version}-osx-x64.zip",

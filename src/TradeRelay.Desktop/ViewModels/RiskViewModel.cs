@@ -37,6 +37,15 @@ internal sealed partial class RiskViewModel : ObservableObject
         Load();
     }
 
+    public event EventHandler? SettingsSaved;
+
+    public bool SavedSettingsValid => _riskEngine.ValidateSettings(_settings.Risk).Valid;
+    public decimal SavedMaximumRiskPercent => _settings.Risk.MaxRiskPerTradePercent;
+    public decimal SavedMaximumNotionalUsd => _settings.Risk.MaxOrderNotionalUsd;
+    public int SavedMaximumOpenPositions => _settings.Risk.MaxOpenPositions;
+    public decimal SavedMaximumLeverage => _settings.Risk.MaxLeverage;
+    public decimal SavedMarketDeviationPercent => _settings.Risk.MaxMarketPriceDeviationPercent;
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync(CancellationToken cancellationToken)
     {
@@ -60,6 +69,13 @@ internal sealed partial class RiskViewModel : ObservableObject
         ValidationMessage = "Risk settings saved. Existing simulations keep their original settings snapshot.";
         WarningMessage = string.Join(Environment.NewLine, validation.Warnings.Select(warning => $"• {warning}"));
         SaveCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(SavedSettingsValid));
+        OnPropertyChanged(nameof(SavedMaximumRiskPercent));
+        OnPropertyChanged(nameof(SavedMaximumNotionalUsd));
+        OnPropertyChanged(nameof(SavedMaximumOpenPositions));
+        OnPropertyChanged(nameof(SavedMaximumLeverage));
+        OnPropertyChanged(nameof(SavedMarketDeviationPercent));
+        SettingsSaved?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]

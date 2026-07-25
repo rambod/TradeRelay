@@ -8,8 +8,8 @@
     Title="{Binding ApplicationName}"
     Width="1080"
     Height="720"
-    MinWidth="900"
-    MinHeight="640"
+    MinWidth="820"
+    MinHeight="620"
     Icon="avares://TradeRelay/Assets/TradeRelay.png"
     Background="{DynamicResource AppBackgroundBrush}">
   <Grid RowDefinitions="64,*">
@@ -236,55 +236,5 @@
       </Grid>
     </Grid>
 
-    <Grid Grid.RowSpan="2"
-          Grid.ColumnSpan="2"
-          Background="#E60B1118"
-          IsVisible="{Binding IsLiveEnableDialogOpen}">
-      <Border Classes="panel"
-              Width="620"
-              MaxHeight="580"
-              Padding="26"
-              HorizontalAlignment="Center"
-              VerticalAlignment="Center">
-        <ScrollViewer>
-          <StackPanel Spacing="16">
-            <TextBlock FontSize="22"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource ErrorBrush}"
-                       Text="Enable Live trading" />
-            <TextBlock Classes="muted"
-                       Text="This enables real Bybit mainnet writes for this application session only."
-                       TextWrapping="Wrap" />
-            <Border Classes="liveBadge" Padding="16">
-              <StackPanel Spacing="8">
-                <TextBlock FontWeight="SemiBold"
-                           Foreground="{DynamicResource ErrorBrush}"
-                           Text="LIVE · REAL FUNDS AND POSITIONS" />
-                <TextBlock Text="{Binding LiveRiskSummary}" TextWrapping="Wrap" />
-              </StackPanel>
-            </Border>
-            <TextBlock Classes="warningText"
-                       Text="{Binding LiveEnableWarnings}"
-                       TextWrapping="Wrap" />
-            <TextBlock Classes="fieldLabel" Text="Type ENABLE LIVE TRADING exactly" />
-            <TextBox AutomationProperties.Name="Live trading confirmation phrase"
-                     Text="{Binding LiveConfirmationText, Mode=TwoWay}" />
-            <TextBlock Classes="muted"
-                       Text="Disabling later blocks only new writes; it does not alter existing exchange state."
-                       TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        Spacing="8">
-              <Button Classes="quiet"
-                      Command="{Binding CancelLiveEnableCommand}"
-                      Content="Cancel" />
-              <Button Classes="danger"
-                      Command="{Binding ConfirmLiveEnableCommand}"
-                      Content="Enable Live trading" />
-            </StackPanel>
-          </StackPanel>
-        </ScrollViewer>
-      </Border>
-    </Grid>
   </Grid>
 </Window>

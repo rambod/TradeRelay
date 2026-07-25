@@ -24,6 +24,8 @@ Version 1.4.1 restores the approved compact Operations Rail, corrects minimum-wi
 
 Version 1.5 makes MCP connectivity trustworthy and makes the primary operator surfaces calmer and easier to scan. Codex and Claude Code installation is not reported as Ready until authentication, initialization, tool discovery, and a real `get_system_status` call succeed. Gemini CLI remains explicitly experimental.
 
+Version 1.6 makes the safety workflow operable: Live readiness is visible inline, every blocker has an actionable explanation, approvals report the correct environment, configurable risk ceilings are never presented as mandatory trade sizes, and every primary page remains usable without overlapping controls at the minimum window.
+
 ## Brand Personality
 
 Calm, precise, protective. The product should communicate expert confidence without trading hype, alarm fatigue, or decorative complexity.

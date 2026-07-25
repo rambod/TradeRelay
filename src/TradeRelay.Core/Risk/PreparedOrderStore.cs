@@ -59,7 +59,13 @@ public sealed partial class PreparedOrderStore(TimeProvider timeProvider)
             return Failure("INTERNAL_ERROR", "The prepared simulation could not be stored.");
         }
         RaiseChanged(order);
-        return new(true, "OK", state == PreparedOrderState.Approved ? "Plan prepared and auto-approved by the current Demo policy." : "Plan prepared and awaiting desktop approval.", order);
+        return new(
+            true,
+            "OK",
+            state == PreparedOrderState.Approved
+                ? $"Plan prepared and auto-approved by the current {environment} policy."
+                : "Plan prepared and awaiting desktop approval.",
+            order);
     }
 
     /// <summary>Gets a prepared order, atomically expiring it when necessary.</summary>
@@ -124,7 +130,13 @@ public sealed partial class PreparedOrderStore(TimeProvider timeProvider)
             if (_orders.TryUpdate(preparationId, updated, current))
             {
                 RaiseChanged(updated);
-                return new(true, "OK", target == PreparedOrderState.Approved ? "Plan approved and eligible for the gated Demo execution flow." : "Plan rejected.", updated);
+                return new(
+                    true,
+                    "OK",
+                    target == PreparedOrderState.Approved
+                        ? $"Plan approved for the gated {updated.Environment} execution flow."
+                        : "Plan rejected.",
+                    updated);
             }
         }
         return Failure("VALIDATION_FAILED", "The prepared plan was not found.");

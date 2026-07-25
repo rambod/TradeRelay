@@ -6,8 +6,11 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$version = if ($env:TRADERELAY_VERSION) { $env:TRADERELAY_VERSION } else { "1.0.0" }
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$props = [xml](Get-Content (Join-Path $repoRoot "Directory.Build.props"))
+$configuredVersion = [string]$props.Project.PropertyGroup.Version
+$version = if ($env:TRADERELAY_VERSION) { $env:TRADERELAY_VERSION } else { $configuredVersion }
+if ([string]::IsNullOrWhiteSpace($version)) { throw "Directory.Build.props does not define Version." }
 $publishDirectory = Join-Path $repoRoot "artifacts/publish/$RuntimeIdentifier"
 $archiveDirectory = Join-Path $repoRoot $OutputDirectory
 $archive = Join-Path $archiveDirectory "TradeRelay-$version-$RuntimeIdentifier.zip"

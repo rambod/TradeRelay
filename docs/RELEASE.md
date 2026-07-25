@@ -2,14 +2,14 @@
 
 ## Artifacts
 
-Version `1.5.0` publishes six self-contained portable archives:
+Version `1.6.0` publishes six self-contained portable archives:
 
-- `TradeRelay-1.5.0-osx-arm64.zip`
-- `TradeRelay-1.5.0-osx-x64.zip`
-- `TradeRelay-1.5.0-win-arm64.zip`
-- `TradeRelay-1.5.0-win-x64.zip`
-- `TradeRelay-1.5.0-linux-arm64.tar.gz`
-- `TradeRelay-1.5.0-linux-x64.tar.gz`
+- `TradeRelay-1.6.0-osx-arm64.zip`
+- `TradeRelay-1.6.0-osx-x64.zip`
+- `TradeRelay-1.6.0-win-arm64.zip`
+- `TradeRelay-1.6.0-win-x64.zip`
+- `TradeRelay-1.6.0-linux-arm64.tar.gz`
+- `TradeRelay-1.6.0-linux-x64.tar.gz`
 
 macOS archives contain exactly `TradeRelay.app` at their root. Linux archives include the launcher, desktop metadata, icon, and dependency notes without installing anything.
 
@@ -25,8 +25,11 @@ Locally validate the current host package and structure:
 dotnet restore --locked-mode
 eng/package-macos.sh osx-arm64
 python3 eng/generate_dependencies.py artifacts/release/dependencies.json
-python3 eng/generate_release_metadata.py artifacts/release 1.5.0
+python3 eng/generate_release_metadata.py artifacts/release
 ```
+
+All local release scripts read the version from `Directory.Build.props` unless
+`TRADERELAY_VERSION` is explicitly supplied by CI.
 
 The GitHub Release workflow builds natively on six hosted runners, launches every clean-profile package for a bounded smoke window, validates names/icons/metadata/bundle structure, generates `SHA256SUMS`, `dependencies.json`, `release-metadata.json`, and signing-aware release notes, and attests archive provenance.
 
@@ -35,8 +38,8 @@ The GitHub Release workflow builds natively on six hosted runners, launches ever
 1. Verify the working tree, version metadata, changelog, private vulnerability reporting, locked Release build/test/format/scans, and local host package.
 2. Commit the release and push `master`; wait for normal CI and security checks.
 3. Run the Release workflow manually on `master`; download and inspect the complete dry-run artifact set for all six targets.
-4. Create an annotated tag: `git tag -a v1.5.0 -m "TradeRelay 1.5.0 — MCP stabilization and operator UI"`.
-5. Push the tag: `git push origin v1.5.0`.
+4. Create an annotated tag: `git tag -a v1.6.0 -m "TradeRelay 1.6.0 — operator usability and Live readiness"`.
+5. Push the tag: `git push origin v1.6.0`.
 6. Confirm the automatic GitHub Release appears only after all package, smoke, scan, checksum, manifest, and attestation jobs succeed.
 
 The workflow rejects lightweight tags and tags that do not match the version in `Directory.Build.props`. Never add or run an automated real Bybit Live write test.

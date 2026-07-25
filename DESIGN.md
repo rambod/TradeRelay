@@ -27,7 +27,9 @@ Use the platform sans-serif throughout the product. Keep the scale compact: 12px
 
 - Persistent health/status strip and a fixed 216px Operations Rail at 1080×720 that becomes a 68px icon rail with accessible names and tooltips at 900×640.
 - Content margin: 24–32px; section gap: 20–24px; control gap: 8–12px.
-- Default window: 1080×720; minimum supported window: 900×640.
+- Default window: 1080×720; minimum window: 820×620; release acceptance remains mandatory at 1080×720 and 900×640.
+- Forms use one readable primary column. Related numeric controls may wrap into two columns only when each field retains at least 340px.
+- Review list/detail layouts stack vertically when the content region becomes narrower than 720px.
 - Use split list/detail layouts for review workflows and grouped forms for settings.
 - Use a reverse-chronological Activity list with inline technical details for execution and audit history.
 - Keep exchange-returned history and TradeRelay-observed lifecycle history visibly labeled; never imply that observation reconstructs earlier account activity.
@@ -45,12 +47,13 @@ Use the platform sans-serif throughout the product. Keep the scale compact: 12px
 - Focus uses a clearly visible 2px cyan outline.
 - Status badges include text and restrained semantic backgrounds; color is never the sole signal.
 - Live selection always displays a persistent textual red indicator with the current enabled or disabled state.
-- Live enablement uses one focused confirmation dialog with the complete risk summary and an exact typed phrase.
+- Live enablement uses an inline readiness workflow with account, permission, MCP, risk, audit, and reconciliation states plus the exact typed phrase.
+- Risk values are labeled as operator-configured maximums. Maximum notional must never read as a minimum or mandatory order size.
 - Destructive Live action confirmations share the compact Approvals list/detail pattern rather than introducing another page.
 - Validation messages sit directly below the affected group and use actionable language.
 - Production loading, empty, and failure states explain the next safe operator action and never disappear silently.
 - Pairing requests and installed-client status use compact operational lists rather than promotional cards; legacy bearer controls remain visually secondary under Connections → Advanced.
-- Overview uses one safety strip and two balanced operational panels. Connections uses focused Exchange accounts, Agent clients, and Advanced tabs rather than stacking unrelated forms.
+- Overview uses one safety strip, two wrapping operational panels, and an inline Live readiness workflow. Connections uses focused Exchange accounts, Agent clients, and Advanced tabs with single-column forms.
 
 ## Motion
 

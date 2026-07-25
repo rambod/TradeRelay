@@ -33,6 +33,8 @@ Every application launch begins with trading disabled. Demo and Live must be ena
 
 Live additionally requires the exact phrase `ENABLE LIVE TRADING`. Enablement applies only to the current process and matching authenticated connection. Environment changes, credential changes, provider failure, MCP stop, audit failure, emergency disable, or shutdown immediately block new writes.
 
+The desktop presents Live readiness inline and independently reports account connectivity, permission safety, MCP state, saved-risk validity, audit health, and reconciliation availability. Readiness messaging is explanatory only; the centralized service and write gate remain authoritative. Configured risk values are maximum safety limits rather than required order sizes.
+
 `Disable New Trading Actions` does not cancel exchange orders, close positions, or remove stop-loss or take-profit protection.
 
 ## Plans, approvals, and destructive actions

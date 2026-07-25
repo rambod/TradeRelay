@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TradeRelay.Core.Models;
@@ -44,6 +45,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
     [ObservableProperty] private bool _tradingAcknowledged;
     [ObservableProperty] private bool _isLiveEnableDialogOpen;
     [ObservableProperty] private string _liveConfirmationText = string.Empty;
+    [ObservableProperty] private string _liveEnableStatus = "Review every readiness item before enabling Live writes.";
     [ObservableProperty] private TradingEnvironment _selectedEnvironment;
     [ObservableProperty] private string _apiKey = string.Empty;
     [ObservableProperty] private string _apiSecret = string.Empty;
@@ -109,6 +111,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
             _selectedProviderEnvironment = selectedSession.Environment;
         }
         _selectedEnvironment = settings.Bybit.Environment;
+        CredentialActionStatus = $"Enter Bybit {_selectedEnvironment} credentials to test and connect.";
         _rememberCredentials = settings.Bybit.RememberCredentials;
         _serverHost.StateChanged += OnServerStateChanged;
         _tokenService.TokenRotated += OnTokenRotated;
@@ -117,13 +120,16 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         _preparedOrderStore.Changed += OnPreparedOrderChanged;
         _liveConfirmations.Changed += OnLiveConfirmationChanged;
         _tradingControl.StateChanged += OnTradingStateChanged;
+        _auditLog.HealthChanged += OnAuditHealthChanged;
         Risk = risk;
+        Risk.SettingsSaved += OnRiskSettingsSaved;
         Approvals = approvals;
         Activity = activity;
         Settings = settingsViewModel;
         Operations = operations ?? new OperationsViewModel(connectionManager, auditLog, uiDispatcher, timeProvider);
         AgentClients = agentClients;
         ProviderConnections = providerConnections;
+        RefreshLiveReadiness();
     }
 
     /// <summary>
@@ -164,6 +170,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
     public OperationsViewModel Operations { get; }
     public AgentClientsViewModel? AgentClients { get; }
     public ProviderConnectionsViewModel? ProviderConnections { get; }
+    public ObservableCollection<LiveReadinessItem> LiveReadiness { get; } = [];
 
     public IReadOnlyList<TradingEnvironment> Environments { get; } = Enum.GetValues<TradingEnvironment>();
 
@@ -234,7 +241,14 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
     public bool IsHeaderDemo => !IsHeaderLive;
     public string SelectedProviderName => _selectedProviderDescriptor?.DisplayName ?? "Bybit";
     private bool IsSelectedProviderWriteCapable => _selectedProviderDescriptor?.Capabilities.HasFlag(ProviderCapabilities.TradingWrite) ?? true;
-    public string LiveRiskSummary => $"Risk/trade {_settings.Risk.MaxRiskPerTradePercent}% · Notional ${_settings.Risk.MaxOrderNotionalUsd} · Positions {_settings.Risk.MaxOpenPositions} · Leverage {_settings.Risk.MaxLeverage}× · Market drift {_settings.Risk.MaxMarketPriceDeviationPercent}% · Manual approval {(_settings.Risk.RequireManualApprovalForLive ? "required" : "disabled by operator")}";
+    public string LiveRiskSummary =>
+        $"Maximum estimated account risk {_settings.Risk.MaxRiskPerTradePercent}% · Maximum order notional ${_settings.Risk.MaxOrderNotionalUsd} · Maximum open positions {_settings.Risk.MaxOpenPositions} · Maximum leverage {_settings.Risk.MaxLeverage}× · Market drift limit {_settings.Risk.MaxMarketPriceDeviationPercent}%";
+    public string LiveRiskExplanation =>
+        $"These are your configurable safety ceilings, not minimum trade requirements. An order below ${_settings.Risk.MaxOrderNotionalUsd}—for example $50—may pass when all other limits and exchange minimums are satisfied.";
+    public bool LiveReadinessComplete => LiveReadiness.Count > 0 && LiveReadiness.All(item => item.Ready);
+    public string LiveReadinessSummary => LiveReadinessComplete
+        ? "All desktop prerequisites are ready. Type the confirmation phrase to enable this session."
+        : $"{LiveReadiness.Count(item => !item.Ready)} readiness item(s) still need attention.";
     public string LiveEnableWarnings => _providerSnapshot.CredentialInfo?.Warnings.Count > 0 ? string.Join(Environment.NewLine, _providerSnapshot.CredentialInfo.Warnings.Select(item => $"• {item}")) : "No additional credential warnings reported.";
 
     /// <summary>
@@ -298,6 +312,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         IsLiveEnableDialogOpen = false;
         LiveConfirmationText = string.Empty;
         NotifyEnvironmentState();
+        RefreshLiveReadiness();
+        CredentialActionStatus = $"Selected Bybit {value}. Enter credentials or load the saved profile for this environment.";
         if (value != _connectionManager.Snapshot.Environment) _ = ChangeEnvironmentSafeAsync(value);
     }
 
@@ -358,6 +374,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
     private void OpenLiveEnableDialog()
     {
         LiveConfirmationText = string.Empty;
+        RefreshLiveReadiness();
+        LiveEnableStatus = LiveReadinessSummary;
         IsLiveEnableDialogOpen = true;
     }
 
@@ -366,6 +384,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
     {
         LiveConfirmationText = string.Empty;
         IsLiveEnableDialogOpen = false;
+        LiveEnableStatus = "Review every readiness item before enabling Live writes.";
     }
 
     [RelayCommand(CanExecute = nameof(CanConfirmLiveEnable))]
@@ -381,7 +400,13 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
                 result = new(false, "AUDIT_UNAVAILABLE", "Activity auditing failed; Live trading was disabled.");
             }
         }
-        if (result.Allowed) CancelLiveEnable();
+        LiveEnableStatus = result.Message;
+        RefreshLiveReadiness();
+        if (result.Allowed)
+        {
+            LiveConfirmationText = string.Empty;
+            IsLiveEnableDialogOpen = false;
+        }
         ShowActionMessage(result.Message);
     }
 
@@ -481,6 +506,8 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         _preparedOrderStore.Changed -= OnPreparedOrderChanged;
         _liveConfirmations.Changed -= OnLiveConfirmationChanged;
         _tradingControl.StateChanged -= OnTradingStateChanged;
+        _auditLog.HealthChanged -= OnAuditHealthChanged;
+        Risk.SettingsSaved -= OnRiskSettingsSaved;
         Approvals.Dispose();
         Activity.Dispose();
         Settings.Dispose();
@@ -541,6 +568,13 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         _uiDispatcher.Post(() => OnPropertyChanged(nameof(PendingApprovalCount)));
 
     private void OnTradingStateChanged(object? sender, TradingSessionSnapshot snapshot) => _uiDispatcher.Post(NotifyTradingState);
+    private void OnAuditHealthChanged(object? sender, AuditHealthSnapshot snapshot) => _uiDispatcher.Post(RefreshLiveReadiness);
+    private void OnRiskSettingsSaved(object? sender, EventArgs eventArgs) => _uiDispatcher.Post(() =>
+    {
+        OnPropertyChanged(nameof(LiveRiskSummary));
+        OnPropertyChanged(nameof(LiveRiskExplanation));
+        RefreshLiveReadiness();
+    });
 
     private void SelectPage(bool dashboard = false, bool operations = false, bool credentials = false, bool risk = false, bool approvals = false, bool activity = false, bool settings = false)
     {
@@ -574,6 +608,7 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(SavedKeyPreview)); OnPropertyChanged(nameof(CredentialStorageStatus));
         OnPropertyChanged(nameof(LiveEnableWarnings));
         OnPropertyChanged(nameof(LastError));
+        RefreshLiveReadiness();
         if (snapshot.CredentialInfo is not null)
         {
             PermissionSummary = BuildPermissionSummary(snapshot.CredentialInfo);
@@ -622,6 +657,67 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(LastError));
         StartServerCommand.NotifyCanExecuteChanged();
         StopServerCommand.NotifyCanExecuteChanged();
+        RefreshLiveReadiness();
+    }
+
+    private void RefreshLiveReadiness()
+    {
+        ApiCredentialInfo? credential = _connectionManager.Snapshot.CredentialInfo;
+        bool liveSelected = SelectedEnvironment == TradingEnvironment.Live;
+        bool connected = _connectionManager.Snapshot.CredentialLoaded &&
+                         _connectionManager.Snapshot.RestHealth == ServiceHealthState.Healthy &&
+                         _connectionManager.Account is not null &&
+                         _connectionManager.Trading is not null;
+        bool permissionSafe = credential is not null &&
+                              !credential.IsReadOnly &&
+                              credential.HasTradingPermission &&
+                              !credential.HasWithdrawalPermission;
+        bool reconciliationAvailable = connected &&
+                                       (_connectionManager.Snapshot.StreamHealth == ServiceHealthState.Healthy ||
+                                        _connectionManager.Snapshot.RestHealth == ServiceHealthState.Healthy);
+
+        LiveReadiness.Clear();
+        LiveReadiness.Add(new(
+            "Bybit Live selected",
+            liveSelected ? "The selected write environment is Bybit mainnet." : "Select Live under Connections → Exchange accounts.",
+            liveSelected));
+        LiveReadiness.Add(new(
+            "Authenticated Live account",
+            connected ? "Account data and the Bybit trading adapter are reachable." : "Save and connect valid Bybit Live credentials.",
+            connected));
+        LiveReadiness.Add(new(
+            "Trading permission is safe",
+            permissionSafe
+                ? "Contract trading is available and withdrawal permission is not present."
+                : "Use a read/write contract key without withdrawal permission.",
+            permissionSafe));
+        LiveReadiness.Add(new(
+            "Local MCP is running",
+            ServerSnapshot.State == McpServerState.Running
+                ? $"Listening on {ServerSnapshot.Url}."
+                : "Start MCP from Overview before enabling exchange writes.",
+            ServerSnapshot.State == McpServerState.Running));
+        LiveReadiness.Add(new(
+            "Risk limits are valid",
+            Risk.SavedSettingsValid
+                ? "The saved operator limits passed validation."
+                : "Open Risk, correct the saved values, and save again.",
+            Risk.SavedSettingsValid));
+        LiveReadiness.Add(new(
+            "Audit storage is healthy",
+            _auditLog.Health.Healthy
+                ? "A required pre-action audit record can be written."
+                : "Audit storage is unavailable, so new writes remain blocked.",
+            _auditLog.Health.Healthy));
+        LiveReadiness.Add(new(
+            "Reconciliation is available",
+            reconciliationAvailable
+                ? "Private stream or authenticated REST fallback can verify exchange state."
+                : "Reconnect the account so submitted actions can be reconciled.",
+            reconciliationAvailable));
+
+        OnPropertyChanged(nameof(LiveReadinessComplete));
+        OnPropertyChanged(nameof(LiveReadinessSummary));
     }
 
     private void ShowActionMessage(string message)
@@ -654,4 +750,9 @@ internal sealed partial class MainWindowViewModel : ObservableObject, IDisposabl
         {
         }
     }
+}
+
+internal sealed record LiveReadinessItem(string Label, string Detail, bool Ready)
+{
+    public string Status => Ready ? "Ready" : "Needs action";
 }

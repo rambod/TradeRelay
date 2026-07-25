@@ -181,6 +181,9 @@ public sealed class MainWindowViewModelTests
         Assert.Contains("LIVE", viewModel.HeaderSafetyState, StringComparison.Ordinal);
         viewModel.OpenLiveEnableDialogCommand.Execute(null);
         Assert.True(viewModel.IsLiveEnableDialogOpen);
+        Assert.True(viewModel.LiveReadinessComplete);
+        Assert.Contains("not minimum", viewModel.LiveRiskExplanation, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("$50", viewModel.LiveRiskExplanation, StringComparison.Ordinal);
         viewModel.LiveConfirmationText = "enable live trading";
         Assert.False(viewModel.ConfirmLiveEnableCommand.CanExecute(null));
         viewModel.LiveConfirmationText = " ENABLE LIVE TRADING ";
@@ -196,6 +199,26 @@ public sealed class MainWindowViewModelTests
         await viewModel.DisableTradingCommand.ExecuteAsync(null);
         Assert.False(viewModel.IsTradingEnabled);
         Assert.Equal(TradingSessionState.EmergencyDisabled, context.TradingControl.Snapshot.State);
+    }
+
+    [Fact]
+    public async Task LiveEnableFailure_RemainsVisibleWithActionableReadiness()
+    {
+        await using TestServerContext context = TestServerContext.Create(providerFactory: new SuccessfulTestProviderFactory(readOnly: false));
+        await context.ConnectionManager.ChangeEnvironmentAsync(TradingEnvironment.Live, default);
+        using MainWindowViewModel viewModel = Create(context);
+
+        viewModel.OpenLiveEnableDialogCommand.Execute(null);
+        Assert.False(viewModel.LiveReadinessComplete);
+        Assert.Contains(viewModel.LiveReadiness, item => item.Label == "Authenticated Live account" && !item.Ready);
+        Assert.Contains(viewModel.LiveReadiness, item => item.Label == "Local MCP is running" && !item.Ready);
+
+        viewModel.LiveConfirmationText = "ENABLE LIVE TRADING";
+        await viewModel.ConfirmLiveEnableCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.IsLiveEnableDialogOpen);
+        Assert.Contains("Start the local MCP server", viewModel.LiveEnableStatus, StringComparison.OrdinalIgnoreCase);
+        Assert.False(viewModel.IsTradingEnabled);
     }
 
     [Fact]

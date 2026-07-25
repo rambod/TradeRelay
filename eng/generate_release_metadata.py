@@ -3,9 +3,13 @@ import hashlib
 import json
 import pathlib
 import sys
+import xml.etree.ElementTree as ET
 
 release_dir = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "artifacts/release").resolve()
-version = sys.argv[2] if len(sys.argv) > 2 else "1.0.0"
+root = pathlib.Path(__file__).resolve().parents[1]
+version = sys.argv[2] if len(sys.argv) > 2 else ET.parse(root / "Directory.Build.props").getroot().findtext(".//Version")
+if not version:
+    raise SystemExit("Directory.Build.props does not define Version.")
 archives = sorted(list(release_dir.glob("TradeRelay-*.zip")) + list(release_dir.glob("TradeRelay-*.tar.gz")))
 items = []
 for archive in archives:
@@ -31,7 +35,7 @@ notes = [
     "",
     "TradeRelay is a local, safety-first operator console for multi-exchange inspection and explicitly enabled Bybit trading workflows.",
     "",
-    "This release stabilizes MCP OAuth pairing and verified Codex/Claude Code readiness, refreshes the Overview and Connections experience, and keeps Gemini CLI support experimental.",
+    "This release repairs Live readiness and approval feedback, makes the operator console responsive, and clarifies configurable risk ceilings without weakening any trading gate.",
     "",
     "## Package signing",
     "",
