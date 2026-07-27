@@ -4,17 +4,17 @@
     "net10.0": {
       "Bybit.Net": {
         "type": "Direct",
-        "requested": "[7.1.0, )",
-        "resolved": "7.1.0",
-        "contentHash": "8ysu2HgVy6Lf6ZgG09agTupSvXRbrRuSnj3oS795InVKSEGrTRjN9GXd/RKbZkPp/acpDxcNHg+iHEK7MsY+MQ==",
+        "requested": "[7.2.0, )",
+        "resolved": "7.2.0",
+        "contentHash": "ea134zqrE37L3HaYJ8Ds2x/oONlPumKVdz5fk5hVv+tYpQFKRM5EQQ/N/J+PLA6esQALUwJul9IUjO3IvSmhYw==",
         "dependencies": {
-          "CryptoExchange.Net": "12.1.0"
+          "CryptoExchange.Net": "12.2.0"
         }
       },
       "CryptoExchange.Net": {
         "type": "Transitive",
-        "resolved": "12.1.0",
-        "contentHash": "MfCJv60TgzFzLwCl8u45P3xUPt4J/dTTmNoQfR+K1QG9fS5MoUZEIC9dx1nYAUALZRgz+8C3rljcj6vtrFzOWQ==",
+        "resolved": "12.2.0",
+        "contentHash": "45MOZOVAZZX3ztcbY+iBSSamYBBXTFBn/NNVZNr1W6EJsfktcq8wEq+36GkFIVVfr/+uN6SXs5lx3Cd4r9FMsw==",
         "dependencies": {
           "Microsoft.Extensions.Configuration.Binder": "10.0.1",
           "Microsoft.Extensions.Http": "10.0.1",
