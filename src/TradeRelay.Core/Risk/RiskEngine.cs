@@ -19,7 +19,7 @@ public sealed partial class RiskEngine
         if (settings.MaxOrderNotionalUsd <= 0m) errors.Add("Maximum order notional must be greater than 0.");
         if (settings.MaxOpenPositions is < 1 or > 100) errors.Add("Maximum open positions must be between 1 and 100.");
         if (settings.MaxLeverage <= 0m) errors.Add("Maximum leverage must be greater than 0.");
-        if (settings.MaxMarketPriceDeviationPercent is <= 0m or > 10m) errors.Add("Maximum Live market-price deviation must be greater than 0 and no more than 10 percent.");
+        if (settings.MaxMarketPriceDeviationPercent is < 0.01m or > 10m) errors.Add("Maximum Live market-price deviation must be from 0.01 through 10 percent.");
         if (settings.PreparedOrderExpirySeconds is < 30 or > 3600) errors.Add("Prepared-order expiration must be between 30 and 3600 seconds.");
         if (!settings.RequireStopLoss) warnings.Add("Stop loss is optional. Plans without one have unknown estimated risk.");
         return new(errors.Count == 0, errors, warnings);

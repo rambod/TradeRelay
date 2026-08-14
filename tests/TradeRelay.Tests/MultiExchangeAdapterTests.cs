@@ -68,7 +68,7 @@ public sealed class MultiExchangeAdapterTests
         Assert.Equal(0.001m, instrument.QuantityStep);
         Assert.Equal(TradeSide.Sell, position.Side);
         Assert.Equal(0.002m, position.Size);
-        ProviderException error = await Assert.ThrowsAsync<ProviderException>(() => new KuCoinReadOnlyTradingProvider().ClosePositionAsync(new ClosePositionRequest("BTCUSDT", TradeSide.Buy, 0.01m, "BOTH"), default));
+        ProviderException error = await Assert.ThrowsAsync<ProviderException>(() => new KuCoinReadOnlyTradingProvider().ClosePositionAsync(new ClosePositionRequest("tr-test", "BTCUSDT", TradeSide.Buy, 0.01m, "BOTH"), default));
         Assert.Equal("CAPABILITY_NOT_SUPPORTED", error.Code);
     }
 

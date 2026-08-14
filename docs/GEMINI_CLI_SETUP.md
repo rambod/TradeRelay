@@ -1,6 +1,6 @@
 # Gemini CLI MCP and Skill Setup (Experimental)
 
-Gemini CLI support is experimental in TradeRelay 1.6.0. Codex and Claude Code are the production-supported agent clients.
+Gemini CLI support is experimental in TradeRelay 1.6.1. Codex and Claude Code are the production-supported agent clients.
 
 ## Preferred direct installation
 

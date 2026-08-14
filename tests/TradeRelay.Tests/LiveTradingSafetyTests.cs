@@ -127,6 +127,56 @@ public sealed class LiveTradingSafetyTests
         Assert.Equal(1, trading.CloseCount);
     }
 
+    [Fact]
+    public async Task LiveDestructiveConfirmation_IsRejectedWhenTargetStateChanges()
+    {
+        var trading = new StubTradingProvider();
+        var positions = new List<PositionSnapshot> { new("BTCUSDT", TradeSide.Buy, 1m, 100m, 101m, 1m, 1m, null, 90m, 120m, "0") };
+        var orders = new List<OrderSnapshot> { new("order-1", "client-1", "BTCUSDT", TradeSide.Buy, "Limit", 100m, 1m, 0m, "New", false, DateTimeOffset.UtcNow) };
+        await using TestServerContext context = TestServerContext.Create(providerFactory: new SuccessfulTestProviderFactory(
+            readOnly: false,
+            trading: trading,
+            positionsProvider: () => positions,
+            ordersProvider: () => orders));
+        Assert.True((await context.ConnectionManager.SaveAsync(TradingEnvironment.Live, "live-key", "live-secret", false, default)).Success);
+        await context.Host.StartServerAsync();
+        Assert.True((await context.TradingControl.EnableAsync(true, false, "ENABLE LIVE TRADING", default)).Allowed);
+
+        var cancelRequest = await context.OrderExecutionService.CancelAllAsync(true, null, "changing-orders", null, "c1", default);
+        LiveActionConfirmation cancel = Assert.IsType<LiveActionConfirmation>(cancelRequest.Data?.Confirmation);
+        Assert.True(context.LiveConfirmations.Approve(cancel.ConfirmationId, cancel.ImmutableHash).Success);
+        orders.Add(new("order-2", "client-2", "ETHUSDT", TradeSide.Sell, "Limit", 200m, 1m, 0m, "New", false, DateTimeOffset.UtcNow));
+        Assert.Equal("CONFIRMATION_MISMATCH", (await context.OrderExecutionService.CancelAllAsync(true, null, "changing-orders", cancel.ConfirmationId.ToString(), "c2", default)).Code);
+        Assert.Equal(0, trading.CancelAllCount);
+
+        var closeRequest = await context.OrderExecutionService.CloseAsync("BTCUSDT", null, "changing-position", null, "c3", default);
+        LiveActionConfirmation close = Assert.IsType<LiveActionConfirmation>(closeRequest.Data?.Confirmation);
+        Assert.True(context.LiveConfirmations.Approve(close.ConfirmationId, close.ImmutableHash).Success);
+        positions[0] = positions[0] with { Size = 2m };
+        Assert.Equal("CONFIRMATION_MISMATCH", (await context.OrderExecutionService.CloseAsync("BTCUSDT", null, "changing-position", close.ConfirmationId.ToString(), "c4", default)).Code);
+        Assert.Equal(0, trading.CloseCount);
+    }
+
+    [Fact]
+    public async Task AmbiguousClose_QueriesDeterministicClientIdOnceAndNeverRetries()
+    {
+        var trading = new StubTradingProvider { ThrowOnClose = true, QueryResult = null };
+        PositionSnapshot position = new("BTCUSDT", TradeSide.Buy, 1m, 100m, 101m, 1m, 1m, null, 90m, 120m, "0");
+        await using TestServerContext context = TestServerContext.Create(providerFactory: new SuccessfulTestProviderFactory(readOnly: false, trading: trading, positions: [position]));
+        Assert.True((await context.ConnectionManager.SaveAsync(TradingEnvironment.Demo, "demo-key", "demo-secret", false, default)).Success);
+        await context.Host.StartServerAsync();
+        Assert.True((await context.TradingControl.EnableAsync(true, true, default)).Allowed);
+
+        var result = await context.OrderExecutionService.CloseAsync("BTCUSDT", null, null, null, "stable-correlation", default);
+
+        Assert.False(result.Success);
+        Assert.Equal("ORDER_STATE_UNKNOWN", result.Code);
+        Assert.Equal(1, trading.CloseCount);
+        Assert.Equal(1, trading.QueryCount);
+        Assert.StartsWith("tr-close-", trading.LastCloseRequest?.ClientOrderId, StringComparison.Ordinal);
+        Assert.Equal(TradingSessionState.EmergencyDisabled, context.TradingControl.Snapshot.State);
+    }
+
     private sealed class MutableTimeProvider(DateTimeOffset now) : TimeProvider
     {
         private DateTimeOffset _now = now;

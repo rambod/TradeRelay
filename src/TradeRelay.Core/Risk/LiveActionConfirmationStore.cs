@@ -199,6 +199,7 @@ public sealed partial class LiveActionConfirmationStore(TimeProvider timeProvide
             request.Quantity?.ToString("G29", CultureInfo.InvariantCulture) ?? "null",
             request.Scope,
             request.CurrentMatchingCount.ToString(CultureInfo.InvariantCulture),
+            request.TargetFingerprint,
             connectionGenerationId.ToString("N"),
             tradingSessionId.ToString("N"),
             created.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),

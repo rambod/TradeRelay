@@ -46,6 +46,10 @@ internal sealed partial class AgentClientsViewModel : ObservableObject, IDisposa
     public ObservableCollection<OAuthClientSnapshot> PairedClients { get; } = [];
     public bool HasPendingPairing => PendingPairings.Count > 0;
     public bool CanApprovePairing => SelectedPairing?.State == OAuthPairingState.Pending;
+    public bool HasTradeAuthorizedClient => PairedClients.Any(client => !client.Revoked && client.GrantedScopes.Contains(TradeRelayScopes.Trade, StringComparer.Ordinal));
+    public string TradeAccessSummary => HasTradeAuthorizedClient
+        ? "At least one paired agent has traderelay.trade. Desktop enablement and approvals still apply."
+        : "No paired agent has traderelay.trade. Pair or re-pair a client and explicitly grant Trade before it can call write tools.";
 
     partial void OnSelectedClientChanged(AgentClientStatus? value) { InstallationAcknowledged = false; Preview = value is null ? "Select a client." : BuildPreview(_installer.PreviewInstall(value.Kind, _server.Snapshot.Url)); NotifyCommands(); }
     partial void OnSelectedPairingChanged(OAuthPairingSnapshot? value) { GrantTradeScope = false; OnPropertyChanged(nameof(CanApprovePairing)); ApprovePairingCommand.NotifyCanExecuteChanged(); RejectPairingCommand.NotifyCanExecuteChanged(); }
@@ -196,6 +200,8 @@ internal sealed partial class AgentClientsViewModel : ObservableObject, IDisposa
         PairedClients.Clear(); foreach (OAuthClientSnapshot client in _oauth.GetClients()) PairedClients.Add(client);
         SelectedPairing = PendingPairings.FirstOrDefault(); SelectedOAuthClient = PairedClients.FirstOrDefault(item => !item.Revoked) ?? PairedClients.FirstOrDefault();
         OnPropertyChanged(nameof(HasPendingPairing));
+        OnPropertyChanged(nameof(HasTradeAuthorizedClient));
+        OnPropertyChanged(nameof(TradeAccessSummary));
     }
     private static string BuildPreview(ClientInstallationPreview preview) => $"Commands:{Environment.NewLine}{string.Join(Environment.NewLine, preview.Commands.Select(command => $"• {command.Executable} {string.Join(' ', command.Arguments.Select(Quote))}"))}{Environment.NewLine}{Environment.NewLine}Targets:{Environment.NewLine}{string.Join(Environment.NewLine, preview.Targets.Select(target => $"• {target}"))}";
     private static string Quote(string value) => value.Any(char.IsWhiteSpace) ? $"\"{value.Replace("\"", "\\\"", StringComparison.Ordinal)}\"" : value;

@@ -2,6 +2,27 @@
 
 All notable changes are documented here. TradeRelay uses semantic versioning; milestone tags before `1.0.0` are development releases.
 
+## [1.6.1] - 2026-08-15
+
+### Fixed
+
+- Made an explicit desktop OAuth Trade grant add `traderelay.trade` even when a client initially requested only the default Read & Plan scopes.
+- Bound Live cancel-all and close-position approvals to the exact open-order set or position snapshot reviewed by the operator.
+- Reconciled cancellation and protection outcomes truthfully instead of treating Bybit acknowledgement as a final state.
+- Added deterministic close client-order IDs and one-query ambiguous-close recovery without blind retries.
+
+### Added
+
+- Added read-only `get_order_status` lookup by exactly one exchange or client order ID.
+- Applied approved leverage and market slippage tolerance through the current Bybit write adapter, including hedge-position routing.
+- Added stable safe mappings for current Bybit order, margin, leverage, protection, processing, and minimum-notional failures.
+- Exposed MCP Trade authorization status in the Live readiness experience and exact target fingerprints in destructive approvals.
+
+### Security
+
+- Ambiguous close and unverified protection states emergency-disable new writes.
+- Stale or changed destructive Live targets fail before a provider write lease can reach Bybit.
+
 ## [1.6.0] - 2026-07-25
 
 ### Fixed

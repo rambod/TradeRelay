@@ -10,7 +10,19 @@ public enum TradingSessionState { Disabled, Enabling, Enabled, EmergencyDisabled
 public enum ExchangeOrderStatus { Pending, New, PartiallyFilled, Filled, Cancelled, Rejected, Unknown }
 
 /// <summary>Contains an exchange-neutral order submission request.</summary>
-public sealed record ExchangeOrderRequest(string ClientOrderId, string Symbol, TradeSide Side, OrderType OrderType, decimal Quantity, decimal? LimitPrice, decimal? StopLoss, decimal? TakeProfit, bool ReduceOnly, string PositionMode = "0");
+public sealed record ExchangeOrderRequest(
+    string ClientOrderId,
+    string Symbol,
+    TradeSide Side,
+    OrderType OrderType,
+    decimal Quantity,
+    decimal? LimitPrice,
+    decimal? StopLoss,
+    decimal? TakeProfit,
+    bool ReduceOnly,
+    string PositionMode = "0",
+    decimal Leverage = 1m,
+    decimal? MarketSlippageTolerancePercent = null);
 
 /// <summary>Contains the reconciled state of a submitted order.</summary>
 public sealed record OrderSubmissionResult(bool Accepted, bool Confirmed, string? ExchangeOrderId, string ClientOrderId, ExchangeOrderStatus Status, decimal OriginalQuantity, decimal FilledQuantity, decimal RemainingQuantity, decimal? AverageFillPrice, string Message, DateTimeOffset TimestampUtc);
@@ -19,7 +31,13 @@ public sealed record OrderSubmissionResult(bool Accepted, bool Confirmed, string
 public sealed record OperationResult(bool Success, string Code, string Message, int? AffectedCount, ExchangeOrderStatus? Status, DateTimeOffset TimestampUtc);
 
 /// <summary>Requests a reduce-only position close.</summary>
-public sealed record ClosePositionRequest(string Symbol, TradeSide PositionSide, decimal Quantity, string PositionMode);
+public sealed record ClosePositionRequest(
+    string ClientOrderId,
+    string Symbol,
+    TradeSide PositionSide,
+    decimal Quantity,
+    string PositionMode,
+    decimal? MarketSlippageTolerancePercent = null);
 
 /// <summary>Requests full-position stop-loss and optional take-profit protection.</summary>
 public sealed record TradingStopRequest(string Symbol, TradeSide PositionSide, decimal StopLoss, decimal? TakeProfit, string PositionMode);

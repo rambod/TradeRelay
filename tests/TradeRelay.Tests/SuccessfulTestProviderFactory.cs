@@ -9,13 +9,15 @@ internal sealed class SuccessfulTestProviderFactory(
     IReadOnlyList<PositionSnapshot>? positions = null,
     IReadOnlyList<OrderSnapshot>? orders = null,
     TickerSnapshot? ticker = null,
-    IExchangeHistoryProvider? history = null) : IExchangeProviderFactory
+    IExchangeHistoryProvider? history = null,
+    Func<IReadOnlyList<PositionSnapshot>>? positionsProvider = null,
+    Func<IReadOnlyList<OrderSnapshot>>? ordersProvider = null) : IExchangeProviderFactory
 {
     public string ProviderName => "Bybit";
     public IMarketDataProvider CreateMarketDataProvider(TradingEnvironment environment) => new MarketData(ticker);
-    public IExchangeProviderConnection CreateConnection(TradingEnvironment environment, ExchangeCredentialSet credentials) => new Connection(environment, readOnly, trading ?? new StubTradingProvider(), positions ?? [], orders ?? [], history);
+    public IExchangeProviderConnection CreateConnection(TradingEnvironment environment, ExchangeCredentialSet credentials) => new Connection(environment, readOnly, trading ?? new StubTradingProvider(), positionsProvider ?? (() => positions ?? []), ordersProvider ?? (() => orders ?? []), history);
 
-    private sealed class Connection(TradingEnvironment environment, bool readOnly, StubTradingProvider trading, IReadOnlyList<PositionSnapshot> positions, IReadOnlyList<OrderSnapshot> orders, IExchangeHistoryProvider? history) : IExchangeProviderConnection
+    private sealed class Connection(TradingEnvironment environment, bool readOnly, StubTradingProvider trading, Func<IReadOnlyList<PositionSnapshot>> positions, Func<IReadOnlyList<OrderSnapshot>> orders, IExchangeHistoryProvider? history) : IExchangeProviderConnection
     {
         public ITradingAccountProvider Account { get; } = new Account(environment, readOnly, positions, orders);
         public IExchangeTradingProvider Trading { get; } = trading;
@@ -24,12 +26,12 @@ internal sealed class SuccessfulTestProviderFactory(
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    private sealed class Account(TradingEnvironment environment, bool readOnly, IReadOnlyList<PositionSnapshot> positions, IReadOnlyList<OrderSnapshot> orders) : ITradingAccountProvider
+    private sealed class Account(TradingEnvironment environment, bool readOnly, Func<IReadOnlyList<PositionSnapshot>> positions, Func<IReadOnlyList<OrderSnapshot>> orders) : ITradingAccountProvider
     {
         public Task<AccountSummary> GetAccountSummaryAsync(CancellationToken cancellationToken) => Task.FromResult(new AccountSummary(1000m, 900m, 10m, 5m, environment, DateTimeOffset.UtcNow));
         public Task<IReadOnlyList<WalletBalance>> GetBalancesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<WalletBalance>>([new("USDT", 1000m, 1000m, 900m, 10m, 1000m)]);
-        public Task<IReadOnlyList<PositionSnapshot>> GetPositionsAsync(string? symbol, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PositionSnapshot>>(positions.Where(item => symbol is null || item.Symbol == symbol).ToArray());
-        public Task<IReadOnlyList<OrderSnapshot>> GetOpenOrdersAsync(string? symbol, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<OrderSnapshot>>(orders.Where(item => symbol is null || item.Symbol == symbol).ToArray());
+        public Task<IReadOnlyList<PositionSnapshot>> GetPositionsAsync(string? symbol, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PositionSnapshot>>(positions().Where(item => symbol is null || item.Symbol == symbol).ToArray());
+        public Task<IReadOnlyList<OrderSnapshot>> GetOpenOrdersAsync(string? symbol, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<OrderSnapshot>>(orders().Where(item => symbol is null || item.Symbol == symbol).ToArray());
         public Task<ApiCredentialInfo> GetCredentialInfoAsync(CancellationToken cancellationToken) => Task.FromResult(new ApiCredentialInfo(readOnly, true, true, false, true, 30, DateTimeOffset.UtcNow.AddDays(30), false, environment, []));
     }
 

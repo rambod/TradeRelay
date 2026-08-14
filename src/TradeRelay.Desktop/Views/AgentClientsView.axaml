@@ -93,7 +93,7 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-        <CheckBox IsChecked="{Binding GrantTradeScope}" Content="Also grant Trade scope" />
+        <CheckBox IsChecked="{Binding GrantTradeScope}" Content="Grant traderelay.trade for MCP order, cancel, close, and protection tools" />
         <TextBlock Classes="warningText"
                    Text="Trade scope still cannot bypass desktop enablement, plan approval, audit, the write gate, or reconciliation."
                    TextWrapping="Wrap" />

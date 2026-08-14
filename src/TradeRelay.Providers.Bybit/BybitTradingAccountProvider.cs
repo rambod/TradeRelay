@@ -35,11 +35,20 @@ internal sealed class BybitTradingAccountProvider(IBybitRestClient client, Tradi
     public async Task<IReadOnlyList<OrderSnapshot>> GetOpenOrdersAsync(string? symbol, CancellationToken cancellationToken)
     {
         symbol = string.IsNullOrWhiteSpace(symbol) ? null : BybitValidation.NormalizeSymbol(symbol);
-        var result = await client.V5Api.Trading.GetOrdersAsync(Category.Linear, symbol: symbol, settleAsset: "USDT", limit: 50, openOnly: 0, ct: cancellationToken).ConfigureAwait(false);
-        return BybitResult.Require(result).List.Select(order => new OrderSnapshot(
-            order.OrderId, order.ClientOrderId, order.Symbol, order.Side == OrderSide.Sell ? TradeSide.Sell : TradeSide.Buy,
-            order.OrderType.ToString(), order.Price, order.Quantity, order.QuantityFilled ?? 0m, order.Status.ToString(), order.ReduceOnly ?? false,
-            new DateTimeOffset(DateTime.SpecifyKind(order.CreateTime, DateTimeKind.Utc)))).ToArray();
+        var orders = new List<OrderSnapshot>();
+        string? cursor = null;
+        do
+        {
+            var result = await client.V5Api.Trading.GetOrdersAsync(Category.Linear, symbol: symbol, settleAsset: "USDT", limit: 50, openOnly: 0, cursor: cursor!, ct: cancellationToken).ConfigureAwait(false);
+            var data = BybitResult.Require(result);
+            orders.AddRange(data.List.Select(order => new OrderSnapshot(
+                order.OrderId, order.ClientOrderId, order.Symbol, order.Side == OrderSide.Sell ? TradeSide.Sell : TradeSide.Buy,
+                order.OrderType.ToString(), order.Price, order.Quantity, order.QuantityFilled ?? 0m, order.Status.ToString(), order.ReduceOnly ?? false,
+                new DateTimeOffset(DateTime.SpecifyKind(order.CreateTime, DateTimeKind.Utc)))));
+            cursor = string.IsNullOrWhiteSpace(data.NextPageCursor) ? null : data.NextPageCursor;
+        }
+        while (cursor is not null && orders.Count <= 500);
+        return orders;
     }
 
     public async Task<ApiCredentialInfo> GetCredentialInfoAsync(CancellationToken cancellationToken)

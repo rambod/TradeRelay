@@ -107,7 +107,7 @@ internal sealed class TestServerContext : IAsyncDisposable
         AuditLog = new AuditLogService(Paths, timeProvider, Redactor);
         TradingControl = new TradingControlService(ConnectionManager, RiskEngine, settings, AuditLog, LiveConfirmations, timeProvider);
         TradingGate = new TradingGate(TradingControl, ConnectionManager, AuditLog, settings, RiskEngine);
-        OrderExecutionService = new OrderExecutionService(ConnectionManager, TradingControl, TradingGate, OrderPreparationService, PreparedOrderStore, LiveConfirmations, AuditLog, timeProvider);
+        OrderExecutionService = new OrderExecutionService(ConnectionManager, TradingControl, TradingGate, OrderPreparationService, PreparedOrderStore, LiveConfirmations, AuditLog, settings, timeProvider);
         var registry = new ExchangeProviderRegistry([providerFactory, .. additionalProviders]);
         Sessions = new ExchangeSessionCoordinator(ConnectionManager, registry, settings, SettingsStore, credentialCoordinator, Microsoft.Extensions.Logging.Abstractions.NullLogger<ExchangeSessionCoordinator>.Instance);
         Host = new LocalMcpServerHost(

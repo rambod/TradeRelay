@@ -12,7 +12,8 @@ public sealed record LiveActionRequest(
     string? Symbol,
     decimal? Quantity,
     string Scope,
-    int CurrentMatchingCount);
+    int CurrentMatchingCount,
+    string TargetFingerprint = "");
 
 /// <summary>Represents a session-only, desktop-approved Live action confirmation.</summary>
 public sealed record LiveActionConfirmation(

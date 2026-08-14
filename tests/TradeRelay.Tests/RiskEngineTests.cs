@@ -137,6 +137,8 @@ public sealed class RiskEngineTests
 
     [Theory]
     [InlineData(0, false)]
+    [InlineData(0.009, false)]
+    [InlineData(0.01, true)]
     [InlineData(0.5, true)]
     [InlineData(10, true)]
     [InlineData(10.01, false)]

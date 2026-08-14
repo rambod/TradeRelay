@@ -66,7 +66,7 @@ internal sealed partial class ApprovalsViewModel : ObservableObject, IDisposable
     public string SelectedLiveActionExpiry => SelectedLiveAction is null ? "—" : SelectedLiveAction.State == LiveActionConfirmationState.Expired ? "Expired" : $"{Math.Max(0, (int)Math.Ceiling((SelectedLiveAction.ExpiresAtUtc - _timeProvider.GetUtcNow()).TotalSeconds))} seconds";
     public string SelectedLiveActionScope => SelectedLiveAction?.Request.Scope ?? "—";
     public string SelectedLiveActionSnapshot => SelectedLiveAction is null ? "—" : $"Symbol {SelectedLiveAction.Request.Symbol ?? "All USDT-linear"} · Quantity {SelectedLiveAction.Request.Quantity?.ToString("G29") ?? "Full/all"} · Matching at request {SelectedLiveAction.Request.CurrentMatchingCount}";
-    public string SelectedLiveActionIds => SelectedLiveAction is null ? "—" : $"Confirmation {SelectedLiveAction.ConfirmationId:N}{Environment.NewLine}Request {SelectedLiveAction.ClientRequestId}{Environment.NewLine}Hash {SelectedLiveAction.ImmutableHash[..16]}…";
+    public string SelectedLiveActionIds => SelectedLiveAction is null ? "—" : $"Confirmation {SelectedLiveAction.ConfirmationId:N}{Environment.NewLine}Request {SelectedLiveAction.ClientRequestId}{Environment.NewLine}Target {Preview(SelectedLiveAction.Request.TargetFingerprint)}{Environment.NewLine}Hash {SelectedLiveAction.ImmutableHash[..16]}…";
     public string SelectedLiveActionResult => SelectedLiveAction?.ResultMessage ?? "Not executed";
     public string LiveDecisionHint => SelectedLiveAction switch
     {
@@ -220,4 +220,5 @@ internal sealed partial class ApprovalsViewModel : ObservableObject, IDisposable
     }
 
     private static string FormatNullable(decimal? value, string prefix, string fallback, string suffix = "") => value is null ? fallback : $"{prefix}{value:G29}{suffix}";
+    private static string Preview(string value) => string.IsNullOrWhiteSpace(value) ? "Legacy snapshot" : $"{value[..Math.Min(16, value.Length)]}…";
 }

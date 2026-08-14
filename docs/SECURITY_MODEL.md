@@ -42,14 +42,17 @@ The desktop presents Live readiness inline and independently reports account con
 - Orders originate from immutable prepared plans with caller idempotency, expiration, environment, connection generation, risk snapshot, canonical SHA-256 hash, and optional desktop approval.
 - Live manual approval is enabled by default. Changing that preference affects only new plans.
 - Live market orders are rejected when the current executable price differs from the approved estimate by more than the plan's stored price-deviation limit.
-- Live cancel-all and close-position requests first create a 60-second immutable desktop confirmation. The MCP caller may execute only the exact approved parameters, once, in the same Live trading and provider-connection session.
+- Market orders also pass the stored price-deviation tolerance to Bybit as a server-side percentage slippage cap. Prepared leverage is applied through Bybit before placement and the provider resolves one-way or hedge position routing from current exchange state.
+- Live cancel-all and close-position requests first create a 60-second immutable desktop confirmation. The confirmation hash binds the exact sorted open-order set or current position snapshot shown to the operator. The MCP caller may execute only that unchanged target, once, in the same Live trading and provider-connection session.
 - Cancel-all still requires `confirm=true`. Position closes re-fetch the current position, clamp quantity, and use reduce-only behavior.
 
 ## Central gate and reconciliation
 
 Every exchange write enters the same centralized gate. It verifies session state, environment agreement, credentials, permissions, risk health, audit health, provider availability, plan connection binding, and required approvals before granting an atomic write lease.
 
-Order submission is never blindly retried. REST acknowledgement is provisional: TradeRelay waits for private-stream evidence and then performs one REST reconciliation lookup. Ambiguous state is reported as `ORDER_STATE_UNKNOWN` and disables new trading actions.
+Order submission and position close are never blindly retried. Each carries a deterministic client order ID. REST acknowledgement is provisional: TradeRelay waits for private-stream evidence and then performs one REST reconciliation lookup. Ambiguous state is reported as `ORDER_STATE_UNKNOWN` and disables new trading actions.
+
+`get_order_status` is a read-only tool that queries one exact exchange or client order ID. Cancellation returns `CANCELLATION_PENDING` until a final state is visible and distinguishes `Cancelled` from an order that filled first. Trading-stop acknowledgement is followed by a fresh position query; `PROTECTION_STATE_UNKNOWN` emergency-disables new writes.
 
 ## Audit and shutdown
 

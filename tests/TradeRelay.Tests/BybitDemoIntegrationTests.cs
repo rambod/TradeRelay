@@ -59,7 +59,7 @@ public sealed class BybitDemoIntegrationTests
         var execution = await context.OrderExecutionService.ExecuteAsync(prepared.Order!.PreparationId, Guid.NewGuid().ToString("N"), default);
         Assert.True(execution.Success);
         Assert.NotNull(execution.Data?.ExchangeOrderId);
-        var cancellation = await context.OrderExecutionService.CancelAsync(symbol, execution.Data!.ExchangeOrderId!, Guid.NewGuid().ToString("N"), default);
+        var cancellation = await context.OrderExecutionService.CancelAsync(symbol, execution.Data!.ExchangeOrderId!, null, Guid.NewGuid().ToString("N"), default);
         Assert.True(cancellation.Success);
     }
 }

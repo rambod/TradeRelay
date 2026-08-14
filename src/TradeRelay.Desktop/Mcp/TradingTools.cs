@@ -30,8 +30,22 @@ internal sealed class TradingTools(
     }
 
     [McpServerTool(Name = "cancel_order", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = true, UseStructuredContent = true)]
-    [Description("Cancels one explicit Bybit order ID in the selected enabled environment and reconciles the result.")]
-    public async Task<ToolResult<OperationResult>> CancelOrderAsync(string symbol, string exchangeOrderId, string? exchange = null, CancellationToken cancellationToken = default) => !IsBybit(exchange) ? Unsupported<OperationResult>(ToolResponse.NewCorrelationId()) : await RunOperationAsync((id, ct) => execution.CancelAsync(symbol, exchangeOrderId, id, ct), cancellationToken).ConfigureAwait(false);
+    [Description("Cancels one explicit Bybit order using exactly one exchangeOrderId or clientOrderId, then reconciles the result.")]
+    public async Task<ToolResult<OperationResult>> CancelOrderAsync(string symbol, string? exchangeOrderId = null, string? clientOrderId = null, string? exchange = null, CancellationToken cancellationToken = default) => !IsBybit(exchange) ? Unsupported<OperationResult>(ToolResponse.NewCorrelationId()) : await RunOperationAsync((id, ct) => execution.CancelAsync(symbol, exchangeOrderId, clientOrderId, id, ct), cancellationToken).ConfigureAwait(false);
+
+    [McpServerTool(Name = "get_order_status", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true, UseStructuredContent = true)]
+    [Description("Gets the current Bybit state of one order using exactly one exchangeOrderId or clientOrderId. Use after every write and before retrying any ambiguous action.")]
+    public async Task<ToolResult<OrderSubmissionResult>> GetOrderStatusAsync(string symbol, string? exchangeOrderId = null, string? clientOrderId = null, string? exchange = null, CancellationToken cancellationToken = default)
+    {
+        string correlationId = ToolResponse.NewCorrelationId();
+        if (!IsBybit(exchange)) return Unsupported<OrderSubmissionResult>(correlationId);
+        try
+        {
+            var result = await execution.GetOrderStatusAsync(symbol, exchangeOrderId, clientOrderId, cancellationToken).ConfigureAwait(false);
+            return ToolResponse.Correlated(result.Success, result.Code, result.Message, result.Data, correlationId, settings.Bybit.Environment, timeProvider);
+        }
+        catch (ProviderException exception) { return ToolResponse.Correlated<OrderSubmissionResult>(false, exception.Code, exception.Message, null, correlationId, settings.Bybit.Environment, timeProvider); }
+    }
 
     [McpServerTool(Name = "cancel_all_orders", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = true, UseStructuredContent = true)]
     [Description("Cancels active USDT-linear orders only after explicit user intent. confirm must be true. Live requires a clientRequestId and a separately approved liveConfirmationId.")]

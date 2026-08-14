@@ -128,7 +128,7 @@ public sealed class MultiExchangeMcpIntegrationTests
         private Task<T> Unsupported<T>() { Calls++; return Task.FromException<T>(new ProviderException("CAPABILITY_NOT_SUPPORTED", "Read only.")); }
         public Task<OrderSubmissionResult> PlaceOrderAsync(ExchangeOrderRequest order, CancellationToken cancellationToken) => Unsupported<OrderSubmissionResult>();
         public Task<OrderSubmissionResult?> GetOrderAsync(string symbol, string? exchangeOrderId, string? clientOrderId, CancellationToken cancellationToken) => Unsupported<OrderSubmissionResult?>();
-        public Task<OperationResult> CancelOrderAsync(string symbol, string exchangeOrderId, CancellationToken cancellationToken) => Unsupported<OperationResult>();
+        public Task<OperationResult> CancelOrderAsync(string symbol, string? exchangeOrderId, string? clientOrderId, CancellationToken cancellationToken) => Unsupported<OperationResult>();
         public Task<OperationResult> CancelAllOrdersAsync(string? symbol, CancellationToken cancellationToken) => Unsupported<OperationResult>();
         public Task<OrderSubmissionResult> ClosePositionAsync(ClosePositionRequest request, CancellationToken cancellationToken) => Unsupported<OrderSubmissionResult>();
         public Task<OperationResult> SetTradingStopAsync(TradingStopRequest request, CancellationToken cancellationToken) => Unsupported<OperationResult>();

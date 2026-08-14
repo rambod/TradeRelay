@@ -26,7 +26,7 @@ Pass `exchange` whenever more than one provider is connected. Omitting it is saf
 1. Re-read system status and the prepared order.
 2. Confirm Bybit write capability, matching environment, enabled session, approval, expiry, connection generation, and hash.
 3. Execute once.
-4. Reconcile through prepared-order status, open orders, order history, execution history, and positions.
+4. Reconcile the exact order with `get_order_status` using one exchange or client order identifier, then inspect prepared-order status, open orders, order history, execution history, and positions.
 5. Report partial fills, remaining quantity, average price, normalized status, and uncertainty exactly.
 
 ## History sources
@@ -43,6 +43,9 @@ Never infer missing exchange history from `TradeRelayObserved` events.
 - `LIVE_CONFIRMATION_REQUIRED`: destructive Live action ticket needs desktop approval.
 - `CONNECTION_CHANGED`: credentials or authenticated session changed after preparation.
 - `ORDER_STATE_UNKNOWN`: submission may have reached the exchange but reconciliation is inconclusive; never retry placement blindly.
+- `CANCELLATION_PENDING`: Bybit accepted cancellation but TradeRelay has not observed a final order state; query status again without repeating placement.
+- `PROTECTION_STATE_UNKNOWN`: Bybit accepted a stop update but protection could not be verified; new writes are emergency-disabled.
+- `CONFIRMATION_MISMATCH`: the approved destructive target changed; create a new Live confirmation ticket.
 - `AUDIT_UNAVAILABLE`: required pre-action audit cannot be guaranteed; writes are blocked.
 - `CAPABILITY_NOT_SUPPORTED`: selected adapter does not implement the requested capability.
 - `EXCHANGE_NOT_FOUND`: requested exchange is not registered.

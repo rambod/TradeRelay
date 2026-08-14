@@ -67,7 +67,7 @@ Before `execute_prepared_order`, confirm all of the following:
 - Connection generation and immutable hash remain valid.
 - The user explicitly requested execution, not merely preparation or review.
 
-Invoke `execute_prepared_order` once. Treat REST acknowledgement as provisional. Then call `get_prepared_order`, `get_open_orders`, `get_order_history`, `get_execution_history`, and `get_positions` as appropriate until the normalized reconciled outcome is clear.
+Invoke `execute_prepared_order` once. Treat REST acknowledgement as provisional. Call `get_order_status` with exactly one returned exchange order ID or prepared client order ID, then use `get_prepared_order`, `get_open_orders`, `get_order_history`, `get_execution_history`, and `get_positions` as appropriate until the normalized reconciled outcome is clear.
 
 If the result is `ORDER_STATE_UNKNOWN`, `CONNECTION_CHANGED`, or otherwise ambiguous, do not place again. Report the uncertainty and inspect state.
 
@@ -76,8 +76,10 @@ If the result is `ORDER_STATE_UNKNOWN`, `CONNECTION_CHANGED`, or otherwise ambig
 - Keep `confirm=true` mandatory for `cancel_all_orders`.
 - Live cancel-all and close-position require a short-lived desktop confirmation ticket. The first exact request creates it; desktop approval is required; then repeat the exact action once with the approved confirmation ID.
 - Never change ticket scope, symbol, quantity, exchange, environment, or caller request ID between approval and execution.
+- TradeRelay binds a Live ticket to the exact open-order set or position snapshot shown for approval. `CONFIRMATION_MISMATCH` means the target changed and requires a new ticket.
 - `close_position` must remain reduce-only and may not reverse a position.
-- After cancellation, close, or protection changes, verify open orders, positions, protection, and runtime errors.
+- After a single cancellation, call `get_order_status` with exactly one identifier. `CANCELLATION_PENDING` is provisional, not proof of cancellation.
+- After cancellation, close, or protection changes, verify open orders, positions, protection, and runtime errors. `PROTECTION_STATE_UNKNOWN` blocks new writes until the operator verifies and reconnects.
 
 ## Failure handling
 

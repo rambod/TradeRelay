@@ -94,6 +94,8 @@ internal sealed class OAuthPairingService(
     {
         if (!_pairings.TryGetValue(pairingId, out PairingRequest? request) || request.State != OAuthPairingState.Pending || request.ExpiresUtc <= timeProvider.GetUtcNow()) return false;
         string[] granted = request.RequestedScopes.Where(scope => scope != TradeRelayScopes.Trade || grantTrade).ToArray();
+        if (grantTrade && !granted.Contains(TradeRelayScopes.Trade, StringComparer.Ordinal))
+            granted = [.. granted, TradeRelayScopes.Trade];
         if (!granted.Contains(TradeRelayScopes.Read, StringComparer.Ordinal)) granted = [TradeRelayScopes.Read, .. granted];
         string code = $"tra_{RandomHex(32)}";
         DateTimeOffset now = timeProvider.GetUtcNow();

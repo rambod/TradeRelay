@@ -48,12 +48,12 @@
             <StackPanel Spacing="5" Margin="0,0,0,14">
               <TextBlock Classes="fieldLabel" Text="Maximum leverage" />
               <TextBox Text="{Binding MaxLeverage, Mode=TwoWay}" />
-              <TextBlock Classes="muted" FontSize="12" Text="Validation ceiling; configure actual leverage at the exchange." TextWrapping="Wrap" />
+              <TextBlock Classes="muted" FontSize="12" Text="Approved leverage is applied to the Bybit symbol immediately before a new order." TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Spacing="5" Margin="0,0,14,14">
               <TextBlock Classes="fieldLabel" Text="Live market-price deviation (%)" />
               <TextBox Text="{Binding MaxMarketPriceDeviationPercent, Mode=TwoWay}" />
-              <TextBlock Classes="muted" FontSize="12" Text="Rejects a Live market order when price drift exceeds this value." TextWrapping="Wrap" />
+              <TextBlock Classes="muted" FontSize="12" Text="0.01–10%. Used for preflight drift and Bybit's server-side market slippage cap." TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Spacing="5" Margin="0,0,0,14">
               <TextBlock Classes="fieldLabel" Text="Prepared-plan expiry (seconds)" />

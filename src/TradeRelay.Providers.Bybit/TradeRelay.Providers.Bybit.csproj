@@ -7,11 +7,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Bybit.Net" Version="7.1.0" />
+    <PackageReference Include="Bybit.Net" Version="7.2.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\TradeRelay.Core\TradeRelay.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TradeRelay.Tests" />
   </ItemGroup>
 
 </Project>

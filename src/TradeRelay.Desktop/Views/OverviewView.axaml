@@ -168,6 +168,14 @@
           <TextBlock Classes="warningText"
                      Text="{Binding LiveEnableWarnings}"
                      TextWrapping="Wrap" />
+          <Border Classes="infoBadge" Padding="13,10">
+            <StackPanel Spacing="3">
+              <TextBlock FontWeight="SemiBold" Text="MCP agent write access" />
+              <TextBlock Classes="muted"
+                         Text="{Binding AgentClients.TradeAccessSummary, FallbackValue='Pair an OAuth client with traderelay.trade before an agent can call write tools.'}"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
           <TextBlock Classes="fieldLabel" Text="Type ENABLE LIVE TRADING exactly" />
           <TextBox AutomationProperties.Name="Live trading confirmation phrase"
                    MaxWidth="620"

@@ -62,6 +62,23 @@ public sealed class OAuthPairingTests
     }
 
     [Fact]
+    public async Task ExplicitDesktopGrant_AddsTradeScopeWhenClientRequestedDefaultScopes()
+    {
+        TestFixture fixture = Create();
+        OAuthClientSnapshot client = fixture.Service.RegisterClient("Codex", ["http://127.0.0.1:4567/callback"]);
+        (string verifier, string challenge) = Pkce();
+        OAuthPairingSnapshot pairing = fixture.Service.BeginAuthorization(client.ClientId, client.RedirectUris[0], "state", challenge, "S256", TradeRelayScopes.Default, Resource);
+
+        Assert.True(fixture.Service.Approve(pairing.PairingId, grantTrade: true));
+        string code = QueryValue(fixture.Service.GetAuthorizationRedirect(pairing.PairingId)!, "code");
+        OAuthTokenResult tokens = await fixture.Service.ExchangeCodeAsync(code, client.ClientId, client.RedirectUris[0], verifier, Resource, default);
+
+        Assert.True(tokens.Success);
+        Assert.Contains(TradeRelayScopes.Trade, tokens.Scope.Split(' '));
+        Assert.True(fixture.Service.ValidateAccessToken(tokens.AccessToken!, TradeRelayScopes.Trade, Resource, out _));
+    }
+
+    [Fact]
     public async Task Refresh_RotatesRevokesAndCannotEscalateScope()
     {
         TestFixture fixture = Create();

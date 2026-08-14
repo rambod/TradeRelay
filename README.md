@@ -11,18 +11,18 @@ TradeRelay is a local desktop control plane for exchange accounts and MCP-capabl
 
 ## Download
 
-Version **1.6.0** ships as portable, self-contained applications. No .NET installation is required.
+Version **1.6.1** ships as portable, self-contained applications. No .NET installation is required.
 
-Current version: `1.6.0`
+Current version: `1.6.1`
 
 | Platform | Architecture | Download |
 | --- | --- | --- |
-| macOS 14+ | Apple Silicon | [TradeRelay-1.6.0-osx-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-osx-arm64.zip) |
-| macOS 14+ | Intel | [TradeRelay-1.6.0-osx-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-osx-x64.zip) |
-| Windows 11 | x64 | [TradeRelay-1.6.0-win-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-win-x64.zip) |
-| Windows 11 | ARM64 | [TradeRelay-1.6.0-win-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-win-arm64.zip) |
-| Ubuntu 24.04 | x64 | [TradeRelay-1.6.0-linux-x64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-linux-x64.tar.gz) |
-| Ubuntu 24.04 | ARM64 | [TradeRelay-1.6.0-linux-arm64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.0-linux-arm64.tar.gz) |
+| macOS 14+ | Apple Silicon | [TradeRelay-1.6.1-osx-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.1-osx-arm64.zip) |
+| macOS 14+ | Intel | [TradeRelay-1.6.1-osx-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.1-osx-x64.zip) |
+| Windows 11 | x64 | [TradeRelay-1.6.1-win-x64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.1-win-x64.zip) |
+| Windows 11 | ARM64 | [TradeRelay-1.6.1-win-arm64.zip](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.1-win-arm64.zip) |
+| Ubuntu 24.04 | x64 | [TradeRelay-1.6.1-linux-x64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.1-linux-x64.tar.gz) |
+| Ubuntu 24.04 | ARM64 | [TradeRelay-1.6.1-linux-arm64.tar.gz](https://github.com/rambod/TradeRelay/releases/latest/download/TradeRelay-1.6.1-linux-arm64.tar.gz) |
 
 [Download checksums](https://github.com/rambod/TradeRelay/releases/latest/download/SHA256SUMS) · [View the latest release](https://github.com/rambod/TradeRelay/releases/latest)
 
@@ -46,6 +46,7 @@ On Overview, **Review Live readiness** shows every prerequisite and routes you t
 - A compact operator console for positions, orders, fills, protection, approvals, activity, and runtime errors.
 - Concurrent read-only inspection of Bybit, Binance USD-M Futures, and KuCoin USDT Futures.
 - Immutable, expiring prepared orders with instrument-aware normalization and account-risk checks.
+- Bybit-side leverage application, market-order slippage caps, deterministic client IDs, and direct `get_order_status` reconciliation.
 - Desktop-only approval and session-only trading enablement.
 - Loopback MCP over authenticated Streamable HTTP.
 - OAuth pairing and direct per-user installation for Codex and Claude Code, with experimental Gemini CLI support.
@@ -72,6 +73,7 @@ Supplying Binance or KuCoin to a write tool returns `CAPABILITY_NOT_SUPPORTED` b
 - Live cancel-all and position-close actions require a separate short-lived desktop confirmation.
 - A successful pre-action audit write is mandatory before an exchange write.
 - REST acknowledgements remain provisional until private-stream or REST reconciliation.
+- Live cancel-all and close approvals are bound to the exact order set or position snapshot shown to the operator.
 - `Disable New Trading Actions` blocks new writes; it does not cancel orders, close positions, or remove protection.
 
 Read the full [security model](docs/SECURITY_MODEL.md) before enabling Live trading.
@@ -79,6 +81,8 @@ Read the full [security model](docs/SECURITY_MODEL.md) before enabling Live trad
 ## Agent setup
 
 TradeRelay detects supported local clients and previews every command and target before installation. **Ready** means the client authenticated, initialized MCP, discovered tools, and successfully called `get_system_status`; merely writing configuration is not reported as success. New OAuth pairings receive `traderelay.read` and `traderelay.plan`; `traderelay.trade` requires explicit desktop approval and still cannot bypass safety controls.
+
+For write-capable pairing, check **Grant traderelay.trade** in the pending OAuth request. After any placement or cancellation, agents should call `get_order_status` with exactly one exchange or client order ID. `CANCELLATION_PENDING` and `ORDER_STATE_UNKNOWN` are provisional states, not permission to place again.
 
 - [Codex setup](docs/CODEX_SETUP.md)
 - [Claude Code setup](docs/CLAUDE_CODE_SETUP.md)

@@ -46,8 +46,8 @@ public interface IExchangeTradingProvider
     Task<OrderSubmissionResult> PlaceOrderAsync(ExchangeOrderRequest order, CancellationToken cancellationToken);
     /// <summary>Gets an order by exchange ID or client order ID.</summary>
     Task<OrderSubmissionResult?> GetOrderAsync(string symbol, string? exchangeOrderId, string? clientOrderId, CancellationToken cancellationToken);
-    /// <summary>Cancels one explicit exchange order.</summary>
-    Task<OperationResult> CancelOrderAsync(string symbol, string exchangeOrderId, CancellationToken cancellationToken);
+    /// <summary>Cancels one explicit exchange order by exchange ID or client order ID.</summary>
+    Task<OperationResult> CancelOrderAsync(string symbol, string? exchangeOrderId, string? clientOrderId, CancellationToken cancellationToken);
     /// <summary>Cancels active USDT-linear orders, optionally for one symbol.</summary>
     Task<OperationResult> CancelAllOrdersAsync(string? symbol, CancellationToken cancellationToken);
     /// <summary>Submits a reduce-only position close.</summary>

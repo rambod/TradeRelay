@@ -384,7 +384,7 @@ internal sealed class BinanceReadOnlyTradingProvider : IExchangeTradingProvider
     private static ProviderException Error() => new("CAPABILITY_NOT_SUPPORTED", "Binance is a read-only TradeRelay adapter.");
     public Task<OrderSubmissionResult> PlaceOrderAsync(ExchangeOrderRequest order, CancellationToken cancellationToken) => Task.FromException<OrderSubmissionResult>(Error());
     public Task<OrderSubmissionResult?> GetOrderAsync(string symbol, string? exchangeOrderId, string? clientOrderId, CancellationToken cancellationToken) => Task.FromException<OrderSubmissionResult?>(Error());
-    public Task<OperationResult> CancelOrderAsync(string symbol, string exchangeOrderId, CancellationToken cancellationToken) => Task.FromException<OperationResult>(Error());
+    public Task<OperationResult> CancelOrderAsync(string symbol, string? exchangeOrderId, string? clientOrderId, CancellationToken cancellationToken) => Task.FromException<OperationResult>(Error());
     public Task<OperationResult> CancelAllOrdersAsync(string? symbol, CancellationToken cancellationToken) => Task.FromException<OperationResult>(Error());
     public Task<OrderSubmissionResult> ClosePositionAsync(ClosePositionRequest request, CancellationToken cancellationToken) => Task.FromException<OrderSubmissionResult>(Error());
     public Task<OperationResult> SetTradingStopAsync(TradingStopRequest request, CancellationToken cancellationToken) => Task.FromException<OperationResult>(Error());
